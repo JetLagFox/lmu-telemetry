@@ -215,3 +215,27 @@ export function outsideEdgeAt(outline: TrackOutline, d: number, trackLength: num
   const len = Math.hypot(ox, oy) || 1
   return [ex + (ox / len) * 4, ey + (oy / len) * 4]
 }
+
+/** Los dos bordes de la pista a una distancia de vuelta, y un punto por fuera del exterior para la etiqueta. */
+export function crossLineAt(
+  outline: TrackOutline,
+  d: number,
+  dir: 'L' | 'R',
+): { ax: number; ay: number; bx: number; by: number; tx: number; ty: number } | null {
+  const nb = outline.cx.length
+  if (!nb) return null
+  const i = ((Math.round(d / 2) % nb) + nb) % nb
+  const j = (i + 2) % nb
+  const hx = outline.cx[j] - outline.cx[i],
+    hy = outline.cy[j] - outline.cy[i]
+  const lIsLeft = hx * (outline.ly[i] - outline.cy[i]) - hy * (outline.lx[i] - outline.cx[i]) > 0
+  const useL = (dir === 'R') === lIsLeft // borde exterior
+  const ox = useL ? outline.lx[i] : outline.rx[i],
+    oy = useL ? outline.ly[i] : outline.ry[i]
+  const ix = useL ? outline.rx[i] : outline.lx[i],
+    iy = useL ? outline.ry[i] : outline.ly[i]
+  const vx = ox - ix,
+    vy = oy - iy
+  const len = Math.hypot(vx, vy) || 1
+  return { ax: ix, ay: iy, bx: ox, by: oy, tx: ox + (vx / len) * 9, ty: oy + (vy / len) * 9 }
+}

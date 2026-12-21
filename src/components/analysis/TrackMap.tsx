@@ -83,15 +83,11 @@ function boundsOf(X: ArrayLike<number>, Y: ArrayLike<number>, into?: Bounds): Bo
 export interface MapCorner {
   label: string
   major: boolean
-  /** posición de la etiqueta T# (fuera de la pista, en el vértice) */
+  /** posición de la etiqueta T# */
   lx: number
   ly: number
-  /** carteles 300/200/100 junto al borde exterior */
-  boards: { x: number; y: number; text: string }[]
-  /** inicio de frenada de cada vuelta, sobre su trazada */
-  brakes: { x: number; y: number; heading: number; color: string; text: string; main: boolean }[]
-  /** 1 si la curva gira a la izquierda (etiquetas de frenada por dentro, carteles por fuera) */
-  side: 1 | -1
+  /** líneas de distancia a lo ancho de la pista (200/150/100/50 m antes del giro) */
+  lines: { ax: number; ay: number; bx: number; by: number; tx: number; ty: number; text: string }[]
 }
 
 export interface CarMarker {
@@ -111,62 +107,31 @@ function drawCorners(
   s: number,
   vis: (x: number, y: number) => boolean,
 ) {
-  const close = s > 2.2 // con zoom suficiente se ven carteles y frenadas
+  const close = s > 1.2 // con zoom suficiente se ven las líneas de distancia
   ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   for (const c of corners) {
     if (close && c.major) {
-      // carteles: placa blanca con la distancia, como los de pista
-      for (const b of c.boards) {
-        if (!vis(b.x, b.y)) continue
-        const x = px(b.x),
-          y = py(b.y)
-        ctx.font = '700 10px Inter, sans-serif'
-        const w = ctx.measureText(b.text).width + 10
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(x - w / 2 + 1, y - 8 + 2, w, 16)
+      for (const l of c.lines) {
+        if (!vis(l.ax, l.ay) && !vis(l.bx, l.by)) continue
+        ctx.lineCap = 'butt'
+        ctx.lineWidth = 2
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'
+        ctx.setLineDash([6, 4])
+        ctx.beginPath()
+        ctx.moveTo(px(l.ax), py(l.ay))
+        ctx.lineTo(px(l.bx), py(l.by))
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.font = '700 11px Inter, sans-serif'
+        const x = px(l.tx),
+          y = py(l.ty)
+        ctx.lineWidth = 3
+        ctx.strokeStyle = 'rgba(6,10,40,0.9)'
+        ctx.strokeText(l.text, x, y)
         ctx.fillStyle = '#fff'
-        ctx.fillRect(x - w / 2, y - 8, w, 16)
-        ctx.fillStyle = '#0a0e2e'
-        ctx.fillText(b.text, x, y + 0.5)
-      }
-      // inicio de frenada de cada vuelta: raya sobre su trazada
-      for (const b of c.brakes) {
-        if (!vis(b.x, b.y)) continue
-        const x = px(b.x),
-          y = py(b.y)
-        // normal a la izquierda de la marcha, en pantalla (eje Y invertido)
-        const nx = -Math.sin(b.heading) * c.side,
-          ny = -Math.cos(b.heading) * c.side
-        const half = Math.max(7, Math.min(3.2 * s, 18))
-        ctx.lineCap = 'round'
-        ctx.lineWidth = 4
-        ctx.strokeStyle = 'rgba(0,0,0,0.5)'
-        ctx.beginPath()
-        ctx.moveTo(x - nx * half, y - ny * half)
-        ctx.lineTo(x + nx * half, y + ny * half)
-        ctx.stroke()
-        ctx.lineWidth = 2.5
-        ctx.strokeStyle = b.color
-        ctx.stroke()
-        ctx.font = `${b.main ? 700 : 600} 10px Inter, sans-serif`
-        // la del comparado algo más lejos para que no se pisen
-        const off = half + (b.main ? 18 : 44)
-        const tx = x + nx * off,
-          ty = y + ny * off
-        const w = ctx.measureText(b.text).width + 10
-        ctx.fillStyle = b.main ? b.color : 'rgba(6,10,40,0.9)'
-        ctx.beginPath()
-        ctx.roundRect(tx - w / 2, ty - 8, w, 16, 4)
-        ctx.fill()
-        if (!b.main) {
-          ctx.lineWidth = 1
-          ctx.strokeStyle = b.color
-          ctx.stroke()
-        }
-        ctx.fillStyle = b.main ? '#fff' : b.color
-        ctx.fillText(b.text, tx, ty + 0.5)
+        ctx.fillText(l.text, x, y)
       }
     }
     // número de curva
