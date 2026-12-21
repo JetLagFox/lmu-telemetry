@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cursor } from '../../lib/cursor'
 import type { TrackOutline } from '../../lib/analysis'
+import { drawCarIcon } from '../../lib/carIcon'
 import Icon from '../ui/Icon'
 import { t } from '../../lib/i18n'
 
@@ -85,64 +86,6 @@ export interface CarMarker {
   /** Rumbo en radianes (coordenadas del circuito, 0 = +X). */
   heading?: number
   label?: string
-}
-
-/** Silueta de prototipo vista desde arriba, apuntando a +X, centrada en el origen (largo 1). */
-function carPath(ctx: CanvasRenderingContext2D, L: number) {
-  const W = L * 0.42
-  const x = (f: number) => f * L
-  const y = (f: number) => f * W
-  ctx.beginPath()
-  // morro
-  ctx.moveTo(x(0.5), y(-0.18))
-  ctx.quadraticCurveTo(x(0.54), y(0), x(0.5), y(0.18))
-  // pontones derechos
-  ctx.lineTo(x(0.36), y(0.3))
-  ctx.lineTo(x(0.2), y(0.5))
-  ctx.lineTo(x(-0.32), y(0.5))
-  ctx.lineTo(x(-0.44), y(0.4))
-  // alerón trasero
-  ctx.lineTo(x(-0.44), y(0.46))
-  ctx.lineTo(x(-0.52), y(0.46))
-  ctx.lineTo(x(-0.52), y(-0.46))
-  ctx.lineTo(x(-0.44), y(-0.46))
-  ctx.lineTo(x(-0.44), y(-0.4))
-  // pontones izquierdos
-  ctx.lineTo(x(-0.32), y(-0.5))
-  ctx.lineTo(x(0.2), y(-0.5))
-  ctx.lineTo(x(0.36), y(-0.3))
-  ctx.closePath()
-}
-
-function drawCar(ctx: CanvasRenderingContext2D, cx: number, cy: number, angle: number, L: number, color: string, main: boolean) {
-  ctx.save()
-  ctx.translate(cx, cy)
-  // halo para que se vea sobre cualquier color de trazada
-  ctx.beginPath()
-  ctx.arc(0, 0, L * 0.62, 0, Math.PI * 2)
-  ctx.fillStyle = color + (main ? '33' : '22')
-  ctx.fill()
-  ctx.rotate(angle)
-  ctx.shadowColor = 'rgba(0,0,0,0.55)'
-  ctx.shadowBlur = 8
-  carPath(ctx, L)
-  ctx.fillStyle = color
-  ctx.globalAlpha = main ? 1 : 0.88
-  ctx.fill()
-  ctx.shadowBlur = 0
-  ctx.globalAlpha = 1
-  ctx.lineWidth = main ? 2 : 1.5
-  ctx.strokeStyle = main ? '#fff' : 'rgba(255,255,255,0.75)'
-  ctx.stroke()
-  // cabina
-  ctx.beginPath()
-  ctx.ellipse(L * 0.02, 0, L * 0.15, L * 0.09, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(5,10,40,0.85)'
-  ctx.fill()
-  // franja central
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'
-  ctx.fillRect(L * 0.2, -L * 0.018, L * 0.28, L * 0.036)
-  ctx.restore()
 }
 
 function drawTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, main: boolean, below: boolean) {
@@ -425,7 +368,7 @@ export default function TrackMap({ background, outline, main, others, colorMode,
     const xc = cursor.get().x
     if (xc != null) {
       const ms = markersAt(xc)
-      const L = Math.max(40, Math.min(5.5 * s, 64))
+      const L = Math.max(46, Math.min(5.5 * s, 72))
       const pts = ms.map((mk) => (Number.isFinite(mk.x) && Number.isFinite(mk.y) ? { sx: px(mk.x), sy: py(mk.y) } : null))
       // el comparado se dibuja debajo; tu coche siempre encima
       for (let i = ms.length - 1; i >= 0; i--) {
@@ -433,7 +376,7 @@ export default function TrackMap({ background, outline, main, others, colorMode,
         const p = pts[i]
         if (!p) continue
         const ang = mk.heading != null ? -mk.heading : 0
-        drawCar(ctx, p.sx, p.sy, ang, i === 0 ? L : L * 0.86, mk.color, i === 0)
+        drawCarIcon(ctx, p.sx, p.sy, ang, i === 0 ? L : L * 0.88, mk.color, { main: i === 0, alpha: i === 0 ? 1 : 0.9 })
       }
       if (ms.length > 1) {
         const p0 = pts[0]
