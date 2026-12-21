@@ -3473,3 +3473,141 @@ table.lt-table tr.clickable:hover .lt-go {
 .sbar-tabs button.on::after {
   transform: none;
 }
+
+/* ---------- instrumentación: tipografía y líneas, sin caja ---------- */
+.hud-float {
+  width: 270px;
+  padding: 16px 22px 16px 20px;
+  gap: 10px;
+  border: 0;
+  border-left: 2px solid var(--red);
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(90deg, rgba(2, 4, 26, 0.88) 0%, rgba(2, 4, 26, 0.7) 70%, rgba(2, 4, 26, 0) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.hud-float.empty {
+  width: auto;
+  border-left-color: rgba(255, 255, 255, 0.3);
+}
+.hf-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.hf-speed,
+.hf-gear {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.9;
+}
+.hf-gear {
+  align-items: flex-end;
+}
+.hf-speed b,
+.hf-gear b {
+  font: italic 600 58px 'Oswald', sans-serif;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hf-speed b {
+  min-width: 3ch;
+}
+.hf-gear b {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--red);
+}
+.hf-speed span,
+.hf-gear span,
+.hf-row > span:first-child {
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+.hf-rpm,
+.hf-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 34px;
+  align-items: center;
+  gap: 10px;
+}
+.hf-rpm {
+  grid-template-columns: 1fr auto;
+  margin-bottom: 4px;
+}
+.hf-row > span:first-child {
+  margin: 0;
+}
+.hf-rpm em,
+.hf-row em {
+  font-style: normal;
+  font-size: 12px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.75);
+}
+.hf-rpm em {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.hf-line {
+  position: relative;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.hf-line b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #fff;
+}
+.hf-line b.limit {
+  background: var(--red);
+}
+.hf-line b.throttle {
+  background: #22e39a;
+}
+.hf-line b.brake {
+  background: #ff4d5e;
+}
+.hf-line.steer::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.hf-line.steer b {
+  left: auto;
+  background: #a99bff;
+}
+.hf-duel {
+  margin-top: 6px;
+}
+.hd-bar {
+  height: 3px;
+  border-radius: 0;
+}
+.hd-bar b {
+  border-radius: 0;
+}
+@media (max-width: 1100px) {
+  .hud-float {
+    width: 230px;
+    padding: 12px 16px;
+  }
+  .hf-speed b,
+  .hf-gear b {
+    font-size: 44px;
+  }
+}
+.hud-float:not(.empty) {
+  width: auto;
+  min-width: 270px;
+}

@@ -23,46 +23,47 @@ export default function Hud({ valuesAt, traces, maxRpm = 8000 }: Props) {
   const thr = Math.max(0, Math.min(100, g('Throttle Pos') ?? 0))
   const brk = Math.max(0, Math.min(100, g('Brake Pos') ?? 0))
   const steer = g('Steering Pos') ?? 0
-  const gLat = g('G Force Lat') ?? 0
-  const gLong = g('G Force Long') ?? 0
   const rpmF = Math.min(1, rpm / maxRpm)
-  const LIGHTS = 12
+  const gearTxt = !Number.isFinite(gear) ? '–' : gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear)
+  const st = Math.max(-100, Math.min(100, steer))
   return (
     <div className="hud-float">
-      <div className="hf-lights">
-        {Array.from({ length: LIGHTS }, (_, i) => {
-          const lit = rpmF > 0.55 + (i / LIGHTS) * 0.42
-          const c = i < 5 ? '#2fe07a' : i < 9 ? '#ff1d43' : '#4f8cff'
-          return <i key={i} style={lit ? { background: c, boxShadow: `0 0 6px ${c}` } : undefined} />
-        })}
-      </div>
-      <div className="hf-main">
+      <div className="hf-top">
         <div className="hf-speed">
-          <span className="hf-big">{Number.isFinite(speed) ? Math.round(speed) : '–'}</span>
-          <span className="hf-lbl">km/h</span>
+          <b>{Number.isFinite(speed) ? Math.round(speed) : '–'}</b>
+          <span>km/h</span>
         </div>
         <div className="hf-gear">
-          <span>{!Number.isFinite(gear) ? '–' : gear === 0 ? 'N' : gear < 0 ? 'R' : gear}</span>
-          <span className="hf-lbl">{Math.round(rpm)} rpm</span>
+          <b>{gearTxt}</b>
+          <span>{t('Marcha')}</span>
         </div>
-        <div className="hf-pedals" title={t('Freno {b}% · Acelerador {t}%', { b: Math.round(brk), t: Math.round(thr) })}>
-          <div className="hf-pedal">
-            <div className="brake" style={{ height: `${brk}%` }} />
-          </div>
-          <div className="hf-pedal">
-            <div className="throttle" style={{ height: `${thr}%` }} />
-          </div>
-        </div>
-        <svg className="hf-wheel" viewBox="-20 -20 40 40" style={{ transform: `rotate(${steer * 2.7}deg)` }}>
-          <circle r="15" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="2.5" />
-          <path d="M-15 1h30M0 1v14" stroke="rgba(255,255,255,.85)" strokeWidth="2.5" />
-          <rect x="-1.25" y="-17.5" width="2.5" height="5" rx="1" fill="#ff1d43" />
-        </svg>
-        <svg className="hf-gg" viewBox="-22 -22 44 44" aria-label={t('Fuerzas G')}>
-          <circle r="20" fill="none" stroke="rgba(255,255,255,.18)" />
-          <circle r="10" fill="none" stroke="rgba(255,255,255,.1)" />
-          <circle cx={Math.max(-20, Math.min(20, -gLat * 6.6))} cy={Math.max(-20, Math.min(20, gLong * 6.6))} r="3.2" fill="#fff" />
-        </svg>
+      </div>
+      <div className="hf-rpm">
+        <span className="hf-line">
+          <b className={rpmF > 0.94 ? 'limit' : ''} style={{ width: `${rpmF * 100}%` }} />
+        </span>
+        <em className="mono">{Math.round(rpm)} rpm</em>
+      </div>
+      <div className="hf-row">
+        <span>{t('Acel.')}</span>
+        <span className="hf-line">
+          <b className="throttle" style={{ width: `${thr}%` }} />
+        </span>
+        <em className="mono">{Math.round(thr)}</em>
+      </div>
+      <div className="hf-row">
+        <span>{t('Freno')}</span>
+        <span className="hf-line">
+          <b className="brake" style={{ width: `${brk}%` }} />
+        </span>
+        <em className="mono">{Math.round(brk)}</em>
+      </div>
+      <div className="hf-row">
+        <span>{t('Volante')}</span>
+        <span className="hf-line steer">
+          <b style={st < 0 ? { right: '50%', width: `${-st / 2}%` } : { left: '50%', width: `${st / 2}%` }} />
+        </span>
+        <em className="mono">{Math.round(st)}</em>
       </div>
       {traces.length > 1 && (
         <div className="hf-duel">
