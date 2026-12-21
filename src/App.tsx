@@ -68,7 +68,7 @@ export default function App() {
   }
 
   return (
-    <div key={lang} className={`app ${route.page === 'session' ? 'immersive' : ''}`}>
+    <div key={lang} className={`app ${route.page === 'session' && route.tab === 'analysis' ? 'immersive' : ''}`}>
       {route.page !== 'session' && <Header route={route} />}
       <main className="app-main">
         {route.page === 'home' && <Home />}
