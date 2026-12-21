@@ -7,6 +7,7 @@ import { decodeSharedLap } from '../../lib/share'
 import { communityEnabled, downloadCommunityLap, listCommunityLaps, type CommunityLap } from '../../lib/community'
 import { t } from '../../lib/i18n'
 import { carBrand, entryName } from '../../lib/brands'
+import { BRAND_LOGOS } from '../../lib/brandLogos'
 import LapRows from './LapRows'
 
 export type CompareItem = { key: string; kind: 'lap'; sessionId: string; lapIndex: number } | { key: string; kind: 'ref'; refId: string }
@@ -211,12 +212,29 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
 
 const TYPE_CLASS: Record<string, string> = { Race: 'race', Qualifying: 'quali', Practice: 'practice', Warmup: 'practice', 'Test Day': 'practice' }
 
+/** Colores claros: el logo va oscuro para que se lea. */
+function isLight(hex: string) {
+  const n = parseInt(hex.slice(1), 16)
+  const r = (n >> 16) & 255,
+    g = (n >> 8) & 255,
+    b = n & 255
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150
+}
+
 export function BrandBadge({ car, carClass }: { car: string; carClass: string }) {
   const b = carBrand(car, carClass)
   if (!b) return null
   return (
-    <span className="brand-badge" style={{ ['--brand' as string]: b.color }}>
-      <i>{b.brand.slice(0, 1)}</i>
+    <span className={`brand-badge ${isLight(b.color) ? 'light' : ''}`} style={{ ['--brand' as string]: b.color }}>
+      <i>
+        {BRAND_LOGOS[b.brand] ? (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={BRAND_LOGOS[b.brand]} />
+          </svg>
+        ) : (
+          b.brand.slice(0, 1)
+        )}
+      </i>
       {b.brand}
     </span>
   )

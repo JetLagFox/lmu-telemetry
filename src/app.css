@@ -2614,8 +2614,8 @@ a.rec-row:hover .rec-go {
   white-space: nowrap;
 }
 .brand-badge i {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -2638,4 +2638,22 @@ a.rec-row:hover .rec-go {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.brand-badge i svg {
+  width: 17px;
+  height: 17px;
+  fill: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.brand-badge.light i {
+  color: #0a0e2e;
+  text-shadow: none;
+}
+.brand-badge.light i svg {
+  fill: #0a0e2e;
+  filter: none;
+}
+.brand-badge i svg {
+  width: 19px;
+  height: 19px;
 }

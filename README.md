@@ -91,3 +91,7 @@ Out of the box the app is 100% local, and laps are shared as `.lmulap` files (*E
 4. Copy `.env.example` to `.env` with the project URL and *anon key*, and rebuild.
 
 Only the selected lap is published, resampled every 2 m (~0.5 MB), under the public name the driver chooses. Logs and full files are never uploaded.
+
+## Credits
+
+Car brand logos come from [Simple Icons](https://simpleicons.org) (CC0-1.0). All brand names and logos are trademarks of their respective owners; this project is not affiliated with them or with Le Mans Ultimate.
