@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react'
+import { desktop, resetSyncIndex, startAutoSync, syncNow, type DesktopConfig } from '../lib/desktop'
+import { Logo } from '../components/Header'
+import { t } from '../lib/i18n'
+
+/** Primera pantalla de la app de escritorio: dónde guarda el juego la telemetría y los logs. */
+export default function SetupPage({ onDone, initial }: { onDone: () => void; initial?: DesktopConfig | null }) {
+  const [cfg, setCfg] = useState<DesktopConfig>({ telemetryDir: initial?.telemetryDir ?? '', logDir: initial?.logDir ?? '' })
+  const [found, setFound] = useState<boolean | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    desktop?.getConfig().then(({ config, defaults }) => {
+      setFound(defaults.found)
+      if (!config && !initial) setCfg({ telemetryDir: defaults.telemetryDir, logDir: defaults.logDir })
+    })
+  }, [initial])
+
+  const pick = async (key: keyof DesktopConfig, title: string) => {
+    const p = await desktop?.pickFolder(title, cfg[key])
+    if (p) setCfg((c) => ({ ...c, [key]: p }))
+  }
+
+  const save = async () => {
+    if (!desktop) return
+    setSaving(true)
+    setError(null)
+    const r = await desktop.setConfig(cfg)
+    setSaving(false)
+    if (!r.ok) {
+      setError(r.error === 'log' ? t('No se encuentra la carpeta de logs.') : t('No se encuentra la carpeta de telemetría.'))
+      return
+    }
+    const changed = initial && (initial.telemetryDir !== cfg.telemetryDir || initial.logDir !== cfg.logDir)
+    if (changed) resetSyncIndex()
+    startAutoSync()
+    syncNow()
+    onDone()
+  }
+
+  return (
+    <div className="setup">
+      <div className="setup-card fade-up">
+        <Logo size={30} />
+        <h1>{initial ? t('Carpetas del juego') : t('Bienvenido')}</h1>
+        <p className="dim">
+          {t('Indica dónde guarda Le Mans Ultimate la telemetría y los logs. La app los vigila y carga cada sesión nueva automáticamente: no tienes que subir nada.')}
+        </p>
+        {found === true && !initial && <p className="setup-ok">✓ {t('Hemos encontrado la instalación del juego.')}</p>}
+        {found === false && !initial && <p className="setup-warn">{t('No encontramos el juego en la ruta de Steam habitual. Elige las carpetas a mano.')}</p>}
+
+        <label className="setup-field">
+          <span>{t('Telemetría')}</span>
+          <div>
+            <input type="text" value={cfg.telemetryDir} onChange={(e) => setCfg({ ...cfg, telemetryDir: e.target.value })} spellCheck={false} />
+            <button className="btn ghost sm" onClick={() => pick('telemetryDir', t('Carpeta Telemetry de Le Mans Ultimate'))}>
+              {t('Elegir…')}
+            </button>
+          </div>
+          <small>…\Le Mans Ultimate\UserData\Telemetry</small>
+        </label>
+        <label className="setup-field">
+          <span>{t('Logs')}</span>
+          <div>
+            <input type="text" value={cfg.logDir} onChange={(e) => setCfg({ ...cfg, logDir: e.target.value })} spellCheck={false} />
+            <button className="btn ghost sm" onClick={() => pick('logDir', t('Carpeta Log de Le Mans Ultimate'))}>
+              {t('Elegir…')}
+            </button>
+          </div>
+          <small>…\Le Mans Ultimate\UserData\Log · {t('opcional: añade contactos, penalizaciones y mensajes de carrera')}</small>
+        </label>
+        {error && <p className="setup-warn">{error}</p>}
+        <div className="setup-actions">
+          {initial && (
+            <button className="btn ghost" onClick={onDone}>
+              {t('Cancelar')}
+            </button>
+          )}
+          <button className="btn red" onClick={save} disabled={saving || !cfg.telemetryDir}>
+            {initial ? t('Guardar') : t('Empezar')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

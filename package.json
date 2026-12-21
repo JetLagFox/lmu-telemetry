@@ -1,0 +1,88 @@
+{
+  "name": "lmu-tracker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "desktop:dev": "VITE_DEV_URL=http://localhost:5179 electron .",
+    "dist:win": "npm run build && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "fflate": "^0.8.4",
+    "idb": "^8.0.4",
+    "oxlint": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~7.1.2",
+    "uplot": "^1.6.32",
+    "vite": "^8.4.5"
+  },
+  "description": "Análisis gratuito de telemetría de Le Mans Ultimate",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "app.lmutelemetry.desktop",
+    "productName": "LMU Telemetry",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!dist/__samples/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "LMU-Telemetry-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    },
+    "portable": {
+      "artifactName": "LMU-Telemetry-${version}-portable.${ext}"
+    },
+    "icon": "build/icon.png"
+  }
+}

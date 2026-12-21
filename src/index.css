@@ -1,0 +1,379 @@
+@import '@fontsource/oswald/400.css';
+@import '@fontsource/oswald/500.css';
+@import '@fontsource/oswald/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+:root {
+  --navy-950: #00041f;
+  --navy-900: #000833;
+  --navy-850: #050f42;
+  --navy-800: #0a1650;
+  --navy-700: #142266;
+  --navy-600: #22327f;
+  --line: rgba(255, 255, 255, 0.1);
+  --hair: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --text: #ffffff;
+  --text-dim: rgba(255, 255, 255, 0.66);
+  --text-faint: rgba(255, 255, 255, 0.4);
+  --red: #ff1d43;
+  --red-soft: #e83a4f;
+  --orange: #ff4a0f;
+  --purple: #b05cff;
+  --green: #2fe07a;
+  --yellow: #ffc531;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--navy-900);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  margin: 0;
+  line-height: 1;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.dim {
+  color: var(--text-dim);
+}
+
+.faint {
+  color: var(--text-faint);
+}
+
+/* ---------- botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 0;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--red);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn.red {
+  background: var(--red);
+}
+.btn.red:hover {
+  background: #fff;
+  color: #000;
+}
+.btn.ghost {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+}
+.btn.ghost:hover {
+  background: var(--red);
+  border-color: var(--red);
+}
+.btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.3s ease-in-out;
+}
+.icon-btn:hover {
+  background: var(--red);
+  border-color: var(--red);
+}
+.icon-btn.active {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* ---------- chips / segmentos ---------- */
+.seg {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: var(--text-dim);
+  transition: all 0.3s ease-in-out;
+}
+.seg button:hover {
+  color: #fff;
+}
+.seg button.on {
+  background: var(--red);
+  color: #fff;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.tag.red {
+  background: var(--red);
+}
+.tag.orange {
+  background: var(--orange);
+}
+.tag.purple {
+  background: var(--purple);
+}
+.tag.yellow {
+  background: var(--yellow);
+  color: #000;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.panel {
+  background: var(--navy-850);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+input[type='text'],
+input[type='search'],
+select {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  padding: 0 10px;
+  font: inherit;
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--red);
+  outline-offset: -1px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.grid th {
+  text-align: left;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  font-size: 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--navy-850);
+  z-index: 1;
+}
+table.grid td {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+}
+table.grid tr.clickable {
+  cursor: pointer;
+}
+table.grid tr.clickable:hover td {
+  background: rgba(255, 255, 255, 0.04);
+}
+table.grid tr.sel td {
+  background: rgba(255, 29, 67, 0.14);
+}
+.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pb {
+  color: var(--purple);
+  font-weight: 700;
+}
+.gain {
+  color: var(--green);
+}
+.loss {
+  color: var(--red);
+}
+
+/* uPlot */
+.uplot {
+  font-family: var(--font-body);
+}
+.u-legend {
+  display: none;
+}
+.u-select {
+  background: rgba(255, 29, 67, 0.15);
+}
+.u-cursor-x {
+  border-right: 1px solid rgba(255, 255, 255, 0.7) !important;
+}
+.u-cursor-y {
+  display: none;
+}
+
+/* ---------- movimiento (inspirado en lemansultimate.com: fade-up 0.4s ease, hovers 0.3–0.5s ease-in-out) ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-up {
+  animation: fade-up 0.4s ease both;
+}
+.fade-in {
+  animation: fade-in 0.4s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
