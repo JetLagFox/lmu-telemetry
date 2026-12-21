@@ -3,6 +3,13 @@ import type { Lap, SessionSummary } from '../lib/types'
 import { isTimedLap } from '../lib/analysis'
 import { fmtDate, fmtLap, fmtSector, sessionTypeLabel } from '../lib/format'
 import { t } from '../lib/i18n'
+import TrackThumb from './TrackThumb'
+import { carBrand, entryName } from '../lib/brands'
+
+const carLabel = (car: string, cls: string) => {
+  const b = carBrand(car, cls)
+  return b ? `${b.brand} ${b.model}`.trim() : entryName(car) || t('Coche desconocido')
+}
 
 const CLASS_ORDER = ['HYPERCAR', 'HY', 'LMH', 'LMDH', 'LMP2', 'LMP3', 'GTE', 'LMGT3', 'GT3']
 const classRank = (c: string) => {
@@ -51,13 +58,19 @@ export default function Records({ sessions }: { sessions: SessionSummary[] }) {
   return (
     <section className="records">
       <div className="section-head">
-        <h2>{t('Mejores tiempos')}</h2>
+        <h2 className="outline-title">{t('Mejores tiempos')}</h2>
         <span className="faint small">{t('Récords personales por circuito y clase, con todas tus sesiones')}</span>
       </div>
       <div className="records-grid">
         {tracks.map(({ track, rows }, ti) => (
           <div key={track} className="record-card fade-up" style={{ animationDelay: `${Math.min(ti, 6) * 0.08}s` }}>
-            <h3>{track}</h3>
+            <div className="rec-head">
+              <TrackThumb layout={track} sessionId={rows[0]?.best.session.id} size={84} className="big" />
+              <div>
+                <h3>{track}</h3>
+                <span className="faint small">{t('{n} vueltas en {s} sesiones', { n: rows.reduce((a, r) => a + r.laps, 0), s: rows.reduce((a, r) => a + r.sessions, 0) })}</span>
+              </div>
+            </div>
             <div className="rec-table">
               <div className="rec-row head">
                 <span>{t('Clase')}</span>
@@ -82,7 +95,7 @@ export default function Records({ sessions }: { sessions: SessionSummary[] }) {
                     <span className="rec-best">
                       <b className="mono">{fmtLap(lap.time)}</b>
                       <small>
-                        {session.meta.car || t('Coche desconocido')} · {fmtDate(session.meta.recordingTime)}
+                        {carLabel(session.meta.car, session.meta.carClass)} · {fmtDate(session.meta.recordingTime)}
                       </small>
                     </span>
                     {[0, 1, 2].map((k) => {

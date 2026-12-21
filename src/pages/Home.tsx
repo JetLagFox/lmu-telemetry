@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BrandBadge } from '../components/analysis/CompareDialog'
+import { BrandBadge, TYPE_CLASS } from '../components/analysis/CompareDialog'
 import { carBrand, entryName } from '../lib/brands'
 import { isDesktop, syncStore } from '../lib/desktop'
 import { deleteSession, listSessions, saveRef, storageEstimate } from '../lib/db'
@@ -9,6 +9,8 @@ import type { SessionSummary } from '../lib/types'
 import { fmtBytes, fmtDate, fmtLap, sessionTypeLabel } from '../lib/format'
 import { navigate } from '../App'
 import Records from '../components/Records'
+import TrackThumb from '../components/TrackThumb'
+import { SUPPORT_URL } from '../lib/support'
 import { t } from '../lib/i18n'
 
 const DEV_SAMPLES = [
@@ -79,14 +81,26 @@ export default function Home() {
     handleFiles(files)
   }
 
-  const byTrack = useMemo(() => {
-    const m = new Map<string, SessionSummary[]>()
-    for (const s of sessions ?? []) {
-      const k = s.meta.layout || s.meta.track
-      m.set(k, [...(m.get(k) ?? []), s])
-    }
-    return [...m.entries()]
+  // filtros de la lista
+  const [fTrack, setFTrack] = useState('')
+  const [fClass, setFClass] = useState('')
+  const [fType, setFType] = useState('')
+  const [fBrand, setFBrand] = useState('')
+  const trackOf = (s: SessionSummary) => s.meta.layout || s.meta.track
+  const brandOf = (s: SessionSummary) => carBrand(s.meta.car, s.meta.carClass)?.brand ?? ''
+  const options = useMemo(() => {
+    const all = sessions ?? []
+    const uniq = (f: (s: SessionSummary) => string) => [...new Set(all.map(f).filter(Boolean))].sort()
+    return { tracks: uniq(trackOf), classes: uniq((s) => s.meta.carClass), types: uniq((s) => s.meta.sessionType), brands: uniq(brandOf) }
   }, [sessions])
+  const list = useMemo(
+    () =>
+      (sessions ?? [])
+        .filter((s) => (!fTrack || trackOf(s) === fTrack) && (!fClass || s.meta.carClass === fClass) && (!fType || s.meta.sessionType === fType) && (!fBrand || brandOf(s) === fBrand))
+        .sort((a, b) => b.meta.recordingTime.localeCompare(a.meta.recordingTime)),
+    [sessions, fTrack, fClass, fType, fBrand],
+  )
+  const anyFilter = !!(fTrack || fClass || fType || fBrand)
 
   return (
     <div className="home">
@@ -204,61 +218,108 @@ export default function Home() {
 
       <section className="sessions">
         <div className="section-head">
-          <h2>{t('Mis sesiones')}</h2>
+          <h2 className="outline-title">{t('Mis sesiones')}</h2>
           {usage && <span className="faint small">{t('Almacenamiento local: {size}', { size: fmtBytes(usage.usage) })}</span>}
         </div>
         {sessions && sessions.length === 0 && <p className="dim">{t('Todavía no has subido ninguna sesión.')}</p>}
-        {byTrack.map(([track, list]) => (
-          <div key={track} className="track-group">
-            <h3 className="track-name">{track}</h3>
-            <div className="session-grid">
-              {list.map((s, i) => {
-                const best = s.bestLapIndex != null ? s.laps[s.bestLapIndex] : null
-                return (
-                  <a key={s.id} href={`#/session/${s.id}`} className="session-card fade-up" style={{ animationDelay: `${Math.min(i, 8) * 0.08}s` }}>
-                    <span className="sc-stripes" aria-hidden />
-                    <div className="sc-top">
-                      <span className="tag red">{sessionTypeLabel(s.meta.sessionType)}</span>
-                      <span className="tag">{s.meta.carClass}</span>
-                      {s.log && <span className="tag">log</span>}
-                      <button
-                        className="sc-del"
-                        title={t('Eliminar sesión')}
-                        onClick={async (e) => {
-                          e.preventDefault()
-                          if (confirm(t('¿Eliminar esta sesión de tu navegador? No se puede deshacer.'))) {
-                            await deleteSession(s.id)
-                            refresh()
-                          }
-                        }}
-                      >
-                        ×
-                      </button>
-                    </div>
-                    <div className="sc-car" title={entryName(s.meta.car)}>
-                      <BrandBadge car={s.meta.car} carClass={s.meta.carClass} />
-                      <span>{carBrand(s.meta.car, s.meta.carClass)?.model || entryName(s.meta.car) || t('Coche desconocido')}</span>
-                    </div>
-                    <div className="sc-best">
-                      <span className="faint small">{t('Mejor vuelta')}</span>
-                      <span className="mono big">{fmtLap(best?.time)}</span>
-                    </div>
-                    <div className="sc-foot faint small">
-                      <span>{fmtDate(s.meta.recordingTime)}</span>
-                      <span>{t('{n} vueltas', { n: s.laps.filter((l) => l.complete).length })}</span>
-                      <span>{s.meta.driver}</span>
-                    </div>
-                  </a>
-                )
-              })}
-            </div>
+        {sessions && sessions.length > 0 && (
+          <div className="sess-filters">
+            <FilterSelect label={t('Circuito')} value={fTrack} onChange={setFTrack} options={options.tracks.map((v) => [v, v])} />
+            <FilterSelect label={t('Clase')} value={fClass} onChange={setFClass} options={options.classes.map((v) => [v, v])} />
+            <FilterSelect label={t('Sesión')} value={fType} onChange={setFType} options={options.types.map((v) => [v, sessionTypeLabel(v)])} />
+            <FilterSelect label={t('Marca')} value={fBrand} onChange={setFBrand} options={options.brands.map((v) => [v, v])} />
+            {anyFilter && (
+              <button
+                className="sf-clear"
+                onClick={() => {
+                  setFTrack('')
+                  setFClass('')
+                  setFType('')
+                  setFBrand('')
+                }}
+              >
+                {t('Quitar filtros')}
+              </button>
+            )}
+            <span className="sf-count faint small">{t('{n} sesiones', { n: list.length })}</span>
           </div>
-        ))}
+        )}
+        <div className="sess-list">
+          {list.map((s, i) => {
+            const best = s.bestLapIndex != null ? s.laps[s.bestLapIndex] : null
+            const b = carBrand(s.meta.car, s.meta.carClass)
+            return (
+              <a key={s.id} href={`#/session/${s.id}`} className="sess-row fade-up" style={{ animationDelay: `${Math.min(i, 10) * 0.04}s` }}>
+                <TrackThumb layout={trackOf(s)} sessionId={s.id} size={52} />
+                <span className="sr-track">
+                  <b>{trackOf(s)}</b>
+                  <span className="sr-tags">
+                    <span className={`type-tag ${TYPE_CLASS[s.meta.sessionType] ?? ''}`}>{sessionTypeLabel(s.meta.sessionType)}</span>
+                    <span className="tag">{s.meta.carClass}</span>
+                    {s.log && <span className="tag">log</span>}
+                  </span>
+                </span>
+                <span className="sr-car" title={entryName(s.meta.car)}>
+                  <BrandBadge car={s.meta.car} carClass={s.meta.carClass} />
+                  <span className="sr-model">
+                    <b>{b?.model || entryName(s.meta.car) || t('Coche desconocido')}</b>
+                    {b?.model && <small className="faint">{entryName(s.meta.car)}</small>}
+                  </span>
+                </span>
+                <span className="sr-best">
+                  <small className="faint">{t('Mejor vuelta')}</small>
+                  <b className="mono">{fmtLap(best?.time)}</b>
+                </span>
+                <span className="sr-laps faint small">{t('{n} vueltas', { n: s.laps.filter((l) => l.complete).length })}</span>
+                <span className="sr-date faint small">{fmtDate(s.meta.recordingTime)}</span>
+                <button
+                  className="sc-del"
+                  title={t('Eliminar sesión')}
+                  onClick={async (e) => {
+                    e.preventDefault()
+                    if (confirm(t('¿Eliminar esta sesión de tu navegador? No se puede deshacer.'))) {
+                      await deleteSession(s.id)
+                      refresh()
+                    }
+                  }}
+                >
+                  ×
+                </button>
+              </a>
+            )
+          })}
+          {anyFilter && list.length === 0 && <p className="dim">{t('Ninguna sesión coincide con los filtros.')}</p>}
+        </div>
       </section>
 
+      {SUPPORT_URL && (
+        <div className="support">
+          <a className="btn ghost" href={SUPPORT_URL} target="_blank" rel="noreferrer">
+            ☕ {t('Invítame a un café')}
+          </a>
+          <span className="faint small">{t('La app es gratis; si te ayuda a bajar tiempos, puedes apoyar su desarrollo.')}</span>
+        </div>
+      )}
       <footer className="foot faint small">
         {t('Proyecto de la comunidad, gratuito y sin ánimo de lucro. No afiliado a Motorsport Games, Studio 397, ACO ni FIA WEC. «Le Mans Ultimate» es una marca de sus respectivos propietarios.')}
       </footer>
     </div>
+  )
+}
+
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  if (options.length < 2 && !value) return null
+  return (
+    <label className={`sf ${value ? 'on' : ''}`}>
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t('Todos')}</option>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

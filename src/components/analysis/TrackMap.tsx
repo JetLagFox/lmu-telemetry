@@ -100,12 +100,13 @@ export interface CarMarker {
 }
 
 /** Meta a cuadros, más ancha que la pista, con su rótulo y una flecha con el sentido de la marcha. */
-function drawFinish(ctx: CanvasRenderingContext2D, o: TrackOutline, px: (x: number) => number, py: (y: number) => number, s: number) {
+function drawFinish(ctx: CanvasRenderingContext2D, o: TrackOutline, px: (x: number) => number, py: (y: number) => number) {
   const nb = o.cx.length
   if (nb < 30) return
   // sentido de la marcha en pantalla y línea perpendicular por el centro, con el ancho real de la pista
-  let fx = px(o.cx[3]) - px(o.cx[nb - 3]),
-    fy = py(o.cy[3]) - py(o.cy[nb - 3])
+  // dirección media en ±20 m: el eje central cerca de la meta tiene ruido
+  let fx = px(o.cx[10]) - px(o.cx[nb - 10]),
+    fy = py(o.cy[10]) - py(o.cy[nb - 10])
   const fl = Math.hypot(fx, fy) || 1
   fx /= fl
   fy /= fl
@@ -151,33 +152,32 @@ function drawFinish(ctx: CanvasRenderingContext2D, o: TrackOutline, px: (x: numb
       ctx.closePath()
       ctx.fill()
     }
-  // flecha de sentido, unos metros después de la meta, en el centro de la pista
-  const k = Math.min(nb - 1, Math.max(8, Math.round(Math.max(30, 26 / Math.max(s, 0.05)) / 2)))
-  const hx = px(o.cx[k]),
-    hy = py(o.cy[k])
-  let dx = px(o.cx[Math.min(nb - 1, k + 3)]) - px(o.cx[k - 3]),
-    dy = py(o.cy[Math.min(nb - 1, k + 3)]) - py(o.cy[k - 3])
-  const dl = Math.hypot(dx, dy) || 1
-  dx /= dl
-  dy /= dl
-  const L = Math.max(14, Math.min(w * 0.9, 34)),
-    H = L * 0.55
-  const tipx = hx + dx * L * 0.5,
-    tipy = hy + dy * L * 0.5
-  const bx2 = hx - dx * L * 0.5,
-    by2 = hy - dy * L * 0.5
-  ctx.beginPath()
-  ctx.moveTo(tipx, tipy)
-  ctx.lineTo(bx2 - dy * H, by2 + dx * H)
-  ctx.lineTo(hx - dx * L * 0.15, hy - dy * L * 0.15)
-  ctx.lineTo(bx2 + dy * H, by2 - dx * H)
-  ctx.closePath()
-  ctx.fillStyle = '#fff'
-  ctx.strokeStyle = 'rgba(6,10,40,0.85)'
-  ctx.lineWidth = 3
-  ctx.lineJoin = 'round'
-  ctx.stroke()
-  ctx.fill()
+  // flecha de sentido junto a la pista, por fuera del borde (lado contrario al rótulo), paralela a la marcha
+  {
+    const off = 14
+    const L = Math.max(26, Math.min(70, w * 1.1))
+    const sx = ax - ux * off + fx * 6,
+      sy = ay - uy * off + fy * 6
+    const ex = sx + fx * L,
+      ey = sy + fy * L
+    const hd = Math.min(10, L * 0.3)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    for (const [col, lw] of [
+      ['rgba(6,10,40,0.85)', 6],
+      ['#fff', 2.5],
+    ] as const) {
+      ctx.strokeStyle = col
+      ctx.lineWidth = lw
+      ctx.beginPath()
+      ctx.moveTo(sx, sy)
+      ctx.lineTo(ex, ey)
+      ctx.moveTo(ex - fx * hd - ux * hd * 0.7, ey - fy * hd - uy * hd * 0.7)
+      ctx.lineTo(ex, ey)
+      ctx.lineTo(ex - fx * hd + ux * hd * 0.7, ey - fy * hd + uy * hd * 0.7)
+      ctx.stroke()
+    }
+  }
   // rótulo por fuera de la pista, junto al extremo de la línea
   const lx = x0 + ux * len + ux * 8,
     ly = y0 + uy * len + uy * 8
@@ -423,7 +423,7 @@ export default function TrackMap({ background, outline, main, others, colorMode,
         ctx.stroke()
         ctx.setLineDash([])
       }
-      drawFinish(ctx, outline, px, py, s)
+      drawFinish(ctx, outline, px, py)
     } else if (background ?? main) {
       const ref = (background ?? main)!
       polyline(ref.X, ref.Y)

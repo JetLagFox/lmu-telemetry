@@ -210,7 +210,7 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
   )
 }
 
-const TYPE_CLASS: Record<string, string> = { Race: 'race', Qualifying: 'quali', Practice: 'practice', Warmup: 'practice', 'Test Day': 'practice' }
+export const TYPE_CLASS: Record<string, string> = { Race: 'race', Qualifying: 'quali', Practice: 'practice', Warmup: 'practice', 'Test Day': 'practice' }
 
 /** Colores claros: el logo va oscuro para que se lea. */
 function isLight(hex: string) {
