@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import SessionPage from './pages/SessionPage'
 import CommunityPage from './pages/CommunityPage'
 import SetupPage from './pages/SetupPage'
+import SyncOverlay from './components/SyncOverlay'
 import { desktop, startAutoSync, type DesktopConfig } from './lib/desktop'
 import './app.css'
 
@@ -73,6 +74,7 @@ export default function App() {
         {route.page === 'session' && <SessionPage key={route.id} id={route.id} tab={route.tab} lap={route.lap} />}
         {route.page === 'community' && <CommunityPage />}
       </main>
+      {desktop && <SyncOverlay />}
     </div>
   )
 }

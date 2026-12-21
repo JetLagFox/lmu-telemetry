@@ -111,7 +111,13 @@ function startWatching() {
 }
 
 // ---------- IPC ----------
-ipcMain.handle('config:get', () => ({ config: readConfig(), defaults: detectDefaults(), platform: process.platform, version: app.getVersion() }))
+// si la carpeta de telemetría guardada ya no existe (reinstalación, otro disco…) se vuelve a pedir
+const validConfig = () => {
+  const c = readConfig()
+  return c && isDir(c.telemetryDir) ? c : null
+}
+
+ipcMain.handle('config:get', () => ({ config: validConfig(), saved: readConfig(), defaults: detectDefaults(), platform: process.platform, version: app.getVersion() }))
 
 ipcMain.handle('config:set', (_e, cfg) => {
   const clean = { telemetryDir: String(cfg?.telemetryDir ?? ''), logDir: String(cfg?.logDir ?? '') }

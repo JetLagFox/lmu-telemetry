@@ -14,7 +14,7 @@ export interface DesktopConfig {
 }
 
 interface DesktopApi {
-  getConfig(): Promise<{ config: DesktopConfig | null; defaults: DesktopConfig & { found: boolean }; platform: string; version: string }>
+  getConfig(): Promise<{ config: DesktopConfig | null; saved?: DesktopConfig | null; defaults: DesktopConfig & { found: boolean }; platform: string; version: string }>
   setConfig(cfg: DesktopConfig): Promise<{ ok: boolean; error?: 'telemetry' | 'log' }>
   pickFolder(title: string, defaultPath?: string): Promise<string | null>
   listFiles(): Promise<{ telemetry: DesktopFile[]; logs: DesktopFile[] }>
@@ -37,9 +37,11 @@ export interface SyncState {
   lastRun: number
   lastImported: ImportResult[]
   errors: ImportResult[]
+  /** primera carga (al abrir o tras elegir carpetas): se muestra a pantalla completa */
+  initial: boolean
 }
 
-let state: SyncState = { running: false, current: null, done: 0, total: 0, waiting: 0, lastRun: 0, lastImported: [], errors: [] }
+let state: SyncState = { running: false, current: null, done: 0, total: 0, waiting: 0, lastRun: 0, lastImported: [], errors: [], initial: false }
 const listeners = new Set<() => void>()
 const set = (p: Partial<SyncState>) => {
   state = { ...state, ...p }
@@ -72,8 +74,9 @@ let running: Promise<void> | null = null
 let again = false
 
 /** Lee las carpetas configuradas e importa los ficheros nuevos o modificados. */
-export function syncNow(): Promise<void> {
+export function syncNow(opts: { initial?: boolean } = {}): Promise<void> {
   if (!desktop) return Promise.resolve()
+  if (opts.initial) set({ initial: true })
   if (running) {
     again = true
     return running
@@ -99,7 +102,7 @@ async function runOnce() {
   const ready = changed.filter((f) => now - f.mtime > SETTLE_MS)
   set({ running: ready.length > 0, done: 0, total: ready.length, waiting: changed.length - ready.length, current: null })
   if (!ready.length) {
-    set({ lastRun: now })
+    set({ lastRun: now, initial: false })
     return
   }
   // telemetría antes que logs: los logs se asocian a sesiones ya importadas
@@ -122,7 +125,7 @@ async function runOnce() {
     saveIndex(index)
     set({ done: state.done + 1 })
   }
-  set({ running: false, current: null, lastRun: Date.now(), lastImported: imported, errors })
+  set({ running: false, current: null, lastRun: Date.now(), lastImported: imported, errors, initial: false })
 }
 
 let started = false
@@ -130,7 +133,7 @@ let started = false
 export function startAutoSync() {
   if (!desktop || started) return
   started = true
-  syncNow()
+  syncNow({ initial: true })
   desktop.onFilesChanged(() => syncNow())
   setInterval(() => syncNow(), 60_000)
 }

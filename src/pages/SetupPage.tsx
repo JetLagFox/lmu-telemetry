@@ -35,7 +35,7 @@ export default function SetupPage({ onDone, initial }: { onDone: () => void; ini
     const changed = initial && (initial.telemetryDir !== cfg.telemetryDir || initial.logDir !== cfg.logDir)
     if (changed) resetSyncIndex()
     startAutoSync()
-    syncNow()
+    syncNow({ initial: true })
     onDone()
   }
 
