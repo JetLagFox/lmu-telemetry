@@ -25,45 +25,41 @@ export default function Hud({ valuesAt, traces, maxRpm = 8000 }: Props) {
   const steer = g('Steering Pos') ?? 0
   const rpmF = Math.min(1, rpm / maxRpm)
   const gearTxt = !Number.isFinite(gear) ? '–' : gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear)
-  const st = Math.max(-100, Math.min(100, steer))
   return (
-    <div className="hud-float">
-      <div className="hf-top">
-        <div className="hf-speed">
-          <b>{Number.isFinite(speed) ? Math.round(speed) : '–'}</b>
+    <div className="hud-float hx">
+      <div className="hx-rpm">
+        <b className={rpmF > 0.94 ? 'limit' : ''} style={{ width: `${rpmF * 100}%` }} />
+      </div>
+      <div className="hx-main">
+        <div className="hx-cell hx-speed">
+          <b className="hx-num">{Number.isFinite(speed) ? Math.round(speed) : '–'}</b>
           <span>km/h</span>
         </div>
-        <div className="hf-gear">
-          <b>{gearTxt}</b>
-          <span>{t('Marcha')}</span>
+        <div className="hx-cell">
+          <b className="hx-num gear">{gearTxt}</b>
+          <span className="mono">{Math.round(rpm)} rpm</span>
         </div>
-      </div>
-      <div className="hf-rpm">
-        <span className="hf-line">
-          <b className={rpmF > 0.94 ? 'limit' : ''} style={{ width: `${rpmF * 100}%` }} />
-        </span>
-        <em className="mono">{Math.round(rpm)} rpm</em>
-      </div>
-      <div className="hf-row">
-        <span>{t('Acel.')}</span>
-        <span className="hf-line">
-          <b className="throttle" style={{ width: `${thr}%` }} />
-        </span>
-        <em className="mono">{Math.round(thr)}</em>
-      </div>
-      <div className="hf-row">
-        <span>{t('Freno')}</span>
-        <span className="hf-line">
-          <b className="brake" style={{ width: `${brk}%` }} />
-        </span>
-        <em className="mono">{Math.round(brk)}</em>
-      </div>
-      <div className="hf-row">
-        <span>{t('Volante')}</span>
-        <span className="hf-line steer">
-          <b style={st < 0 ? { right: '50%', width: `${-st / 2}%` } : { left: '50%', width: `${st / 2}%` }} />
-        </span>
-        <em className="mono">{Math.round(st)}</em>
+        <div className="hx-sep" />
+        <div className="hx-cell" title={t('Freno {b}% · Acelerador {t}%', { b: Math.round(brk), t: Math.round(thr) })}>
+          <div className="hx-pedals">
+            <i>
+              <b className="throttle" style={{ height: `${thr}%` }} />
+            </i>
+            <i>
+              <b className="brake" style={{ height: `${brk}%` }} />
+            </i>
+          </div>
+          <span>{t('Acel.')} · {t('Freno')}</span>
+        </div>
+        <div className="hx-cell">
+          <svg className="hx-wheel" viewBox="-22 -22 44 44" style={{ transform: `rotate(${steer * 2.7}deg)` }} aria-hidden="true">
+            <path d="M-18 -7 Q-18 -15 -10 -15 H10 Q18 -15 18 -7 V3 Q18 13 8 13 H-8 Q-18 13 -18 3 Z" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinejoin="round" />
+            <path d="M-17 -1 H-6 M6 -1 H17 M0 4 V12" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+            <rect x="-7" y="-5" width="14" height="9" rx="3" fill="#fff" />
+            <rect x="-1.6" y="-17" width="3.2" height="5" rx="1" fill="#ff1d43" />
+          </svg>
+          <span>{t('Volante')}</span>
+        </div>
       </div>
       {traces.length > 1 && (
         <div className="hf-duel">
