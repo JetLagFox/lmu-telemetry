@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { syncStore } from '../lib/desktop'
 import { Logo } from './Header'
 import { t } from '../lib/i18n'
@@ -12,12 +12,15 @@ export default function SyncOverlay() {
   const [toast, setToast] = useState<string | null>(null)
   // la pantalla de carga se mantiene un momento mínimo: si no, en un PC rápido es un parpadeo
   const [hold, setHold] = useState(false)
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
     if (!s.initial) return
     setHold(true)
-    const id = setTimeout(() => setHold(false), 1500)
-    return () => clearTimeout(id)
+    // el temporizador no depende de que la carga siga activa: si termina antes, igualmente se quita
+    clearTimeout(holdTimer.current)
+    holdTimer.current = setTimeout(() => setHold(false), 1500)
   }, [s.initial])
+  useEffect(() => () => clearTimeout(holdTimer.current), [])
 
   // al terminar una importación en segundo plano, aviso de lo que ha entrado
   useEffect(() => {

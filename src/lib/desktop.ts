@@ -21,6 +21,16 @@ interface DesktopApi {
   readFile(path: string): Promise<Uint8Array>
   openExternal(url: string): Promise<void>
   onFilesChanged(cb: () => void): () => void
+  getUpdate?(): Promise<UpdateState>
+  installUpdate?(): Promise<void>
+  onUpdate?(cb: (s: UpdateState) => void): () => void
+}
+
+export interface UpdateState {
+  state: 'idle' | 'downloading' | 'ready' | 'available'
+  version?: string
+  percent?: number
+  url?: string
 }
 
 export const desktop = (window as unknown as { lmuDesktop?: DesktopApi }).lmuDesktop

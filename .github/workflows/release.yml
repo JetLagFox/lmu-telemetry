@@ -25,6 +25,8 @@ jobs:
         with:
           files: |
             release/*.exe
+            release/*.blockmap
+            release/latest.yml
       - uses: actions/upload-artifact@v4
         with:
           name: lmu-telemetry-windows

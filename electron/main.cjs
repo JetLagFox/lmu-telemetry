@@ -5,6 +5,7 @@ const { app, BrowserWindow, ipcMain, dialog, protocol, shell } = require('electr
 const path = require('node:path')
 const fs = require('node:fs')
 const fsp = fs.promises
+const { initUpdates } = require('./updater.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
 const DEV_URL = process.env.VITE_DEV_URL
@@ -210,6 +211,7 @@ else {
     })
     startWatching()
     createWindow()
+    initUpdates(win)
   })
   app.on('window-all-closed', () => app.quit())
 }

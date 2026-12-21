@@ -83,6 +83,16 @@
     "portable": {
       "artifactName": "LMU-Telemetry-${version}-portable.${ext}"
     },
-    "icon": "build/icon.png"
+    "icon": "build/icon.png",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "JetLagFox",
+        "repo": "lmu-telemetry"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

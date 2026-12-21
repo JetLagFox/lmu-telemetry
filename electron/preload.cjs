@@ -8,6 +8,13 @@ contextBridge.exposeInMainWorld('lmuDesktop', {
   listFiles: () => ipcRenderer.invoke('files:list'),
   readFile: (p) => ipcRenderer.invoke('files:read', p),
   openExternal: (url) => ipcRenderer.invoke('app:open', url),
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb) => {
+    const l = (_e, s) => cb(s)
+    ipcRenderer.on('update:status', l)
+    return () => ipcRenderer.removeListener('update:status', l)
+  },
   onFilesChanged: (cb) => {
     const l = () => cb()
     ipcRenderer.on('files:changed', l)

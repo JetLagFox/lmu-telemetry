@@ -3,6 +3,12 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Nueva versión {v}": "New version {v}",
+    "Descargada. Se instala al reiniciar la app.": "Downloaded. It installs when you restart the app.",
+    "Disponible para descargar.": "Available to download.",
+    "Reiniciar y actualizar": "Restart and update",
+    "Descargar": "Download",
+    "Más tarde": "Later",
     "Tiempos": "Times",
     "Ver telemetría": "View telemetry",
     "Tiempos de la sesión": "Session times",
@@ -151,6 +157,12 @@ const dict: Dict = {
     "Otros": "Other",
   },
   'pt-PT': {
+    "Nueva versión {v}": "Nova versão {v}",
+    "Descargada. Se instala al reiniciar la app.": "Descarregada. Instala-se ao reiniciar a app.",
+    "Disponible para descargar.": "Disponível para descarregar.",
+    "Reiniciar y actualizar": "Reiniciar e atualizar",
+    "Descargar": "Descarregar",
+    "Más tarde": "Mais tarde",
     "Tiempos": "Tempos",
     "Ver telemetría": "Ver telemetria",
     "Tiempos de la sesión": "Tempos da sessão",
@@ -299,6 +311,12 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   'pt-BR': {
+    "Nueva versión {v}": "Nova versão {v}",
+    "Descargada. Se instala al reiniciar la app.": "Baixada. É instalada ao reiniciar o app.",
+    "Disponible para descargar.": "Disponível para baixar.",
+    "Reiniciar y actualizar": "Reiniciar e atualizar",
+    "Descargar": "Baixar",
+    "Más tarde": "Mais tarde",
     "Tiempos": "Tempos",
     "Ver telemetría": "Ver telemetria",
     "Tiempos de la sesión": "Tempos da sessão",
@@ -447,6 +465,12 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   it: {
+    "Nueva versión {v}": "Nuova versione {v}",
+    "Descargada. Se instala al reiniciar la app.": "Scaricata. Si installa al riavvio dell'app.",
+    "Disponible para descargar.": "Disponibile per il download.",
+    "Reiniciar y actualizar": "Riavvia e aggiorna",
+    "Descargar": "Scarica",
+    "Más tarde": "Più tardi",
     "Tiempos": "Tempi",
     "Ver telemetría": "Vedi telemetria",
     "Tiempos de la sesión": "Tempi della sessione",

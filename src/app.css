@@ -3066,3 +3066,49 @@ a.rec-row:hover .rec-go {
 .laps-tab tr.clickable:hover td {
   background: rgba(255, 29, 67, 0.08);
 }
+
+/* aviso de actualización (escritorio) */
+.update-notice {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 14px;
+  background: rgba(6, 10, 38, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: fade-up 0.3s ease both;
+}
+.update-notice > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.update-notice small {
+  font-size: 12px;
+}
+.un-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px rgba(255, 29, 67, 0.2);
+}
+.un-x {
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.5;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.un-x:hover {
+  opacity: 1;
+}
