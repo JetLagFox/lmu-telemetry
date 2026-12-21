@@ -91,11 +91,17 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
             <>
               {others.length === 0 && <p className="dim">{t('No tienes otras sesiones de {cls} en este circuito.', { cls: session.meta.carClass })}</p>}
               {others.map((s) => {
-                const laps = s.laps.filter((l) => l.complete && !l.firstLap)
-                if (!laps.length) return null
+                // vueltas con tiempo; si la sesión no tiene ninguna completa (p. ej. solo vueltas de salida
+                // o la grabación se cortó), se muestran igualmente las que tengan tiempo
+                const withTime = s.laps.filter((l) => l.time > 0)
+                const full = withTime.filter((l) => l.complete && !l.firstLap)
+                const laps = full.length ? full : withTime
                 return (
                   <div key={s.id} className="cmp-session">
                     <SessionHead s={s} />
+                    {!laps.length ? (
+                      <p className="faint small">{t('Esta sesión no tiene vueltas con tiempo.')}</p>
+                    ) : (
                     <LapRows
                       laps={laps}
                       bestIndex={s.bestLapIndex}
@@ -105,6 +111,7 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
                       isOn={(l) => has(`lap:${s.id}:${l.index}`)}
                       onPick={(l) => onAdd({ key: `lap:${s.id}:${l.index}`, kind: 'lap', sessionId: s.id, lapIndex: l.index })}
                     />
+                    )}
                   </div>
                 )
               })}

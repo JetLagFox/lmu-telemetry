@@ -3,6 +3,7 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Esta sesión no tiene vueltas con tiempo.": "This session has no timed laps.",
     META: 'FINISH',
     'Vel.': 'Spd',
     'Acel.': 'Thr.',
@@ -118,6 +119,7 @@ const dict: Dict = {
     Volante: 'Steering',
   },
   'pt-PT': {
+    "Esta sesión no tiene vueltas con tiempo.": "Esta sessão não tem voltas com tempo.",
     META: 'META',
     'Vel.': 'Vel.',
     'Acel.': 'Acel.',
@@ -233,6 +235,7 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   'pt-BR': {
+    "Esta sesión no tiene vueltas con tiempo.": "Esta sessão não tem voltas com tempo.",
     META: 'CHEGADA',
     'Vel.': 'Vel.',
     'Acel.': 'Acel.',
@@ -348,6 +351,7 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   it: {
+    "Esta sesión no tiene vueltas con tiempo.": "Questa sessione non ha giri cronometrati.",
     META: 'TRAGUARDO',
     'Vel.': 'Vel.',
     'Acel.': 'Acc.',
