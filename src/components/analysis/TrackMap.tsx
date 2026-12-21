@@ -99,6 +99,104 @@ export interface CarMarker {
   label?: string
 }
 
+/** Meta a cuadros, más ancha que la pista, con su rótulo y una flecha con el sentido de la marcha. */
+function drawFinish(ctx: CanvasRenderingContext2D, o: TrackOutline, px: (x: number) => number, py: (y: number) => number, s: number) {
+  const nb = o.cx.length
+  if (nb < 30) return
+  // sentido de la marcha en pantalla y línea perpendicular por el centro, con el ancho real de la pista
+  let fx = px(o.cx[3]) - px(o.cx[nb - 3]),
+    fy = py(o.cy[3]) - py(o.cy[nb - 3])
+  const fl = Math.hypot(fx, fy) || 1
+  fx /= fl
+  fy /= fl
+  const ux = -fy,
+    uy = fx
+  const cx0 = (px(o.lx[0]) + px(o.rx[0])) / 2,
+    cy0 = (py(o.ly[0]) + py(o.ry[0])) / 2
+  // semiancho medido en perpendicular a la marcha
+  const half = Math.abs((px(o.lx[0]) - px(o.rx[0])) * -fy + (py(o.ly[0]) - py(o.ry[0])) * fx) / 2
+  const w = half * 2
+  if (!w) return
+  const ax = cx0 - ux * half,
+    ay = cy0 - uy * half
+  const ext = Math.max(5, w * 0.12)
+  const x0 = ax - ux * ext,
+    y0 = ay - uy * ext
+  const len = w + ext * 2
+  const sq = Math.max(3, Math.min(8, len / 10))
+  const rows = 2
+  ctx.save()
+  ctx.lineCap = 'butt'
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'
+  ctx.beginPath()
+  ctx.moveTo(x0 - fx * 2, y0 - fy * 2)
+  ctx.lineTo(x0 + ux * len - fx * 2, y0 + uy * len - fy * 2)
+  ctx.lineTo(x0 + ux * len + fx * (sq * rows + 2), y0 + uy * len + fy * (sq * rows + 2))
+  ctx.lineTo(x0 + fx * (sq * rows + 2), y0 + fy * (sq * rows + 2))
+  ctx.closePath()
+  ctx.fill()
+  // cuadros
+  const n = Math.round(len / sq)
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = (i + r) % 2 ? '#0a0e2e' : '#fff'
+      const cx0 = x0 + ux * i * sq + fx * r * sq,
+        cy0 = y0 + uy * i * sq + fy * r * sq
+      ctx.beginPath()
+      ctx.moveTo(cx0, cy0)
+      ctx.lineTo(cx0 + ux * sq, cy0 + uy * sq)
+      ctx.lineTo(cx0 + ux * sq + fx * sq, cy0 + uy * sq + fy * sq)
+      ctx.lineTo(cx0 + fx * sq, cy0 + fy * sq)
+      ctx.closePath()
+      ctx.fill()
+    }
+  // flecha de sentido, unos metros después de la meta, en el centro de la pista
+  const k = Math.min(nb - 1, Math.max(8, Math.round(Math.max(30, 26 / Math.max(s, 0.05)) / 2)))
+  const hx = px(o.cx[k]),
+    hy = py(o.cy[k])
+  let dx = px(o.cx[Math.min(nb - 1, k + 3)]) - px(o.cx[k - 3]),
+    dy = py(o.cy[Math.min(nb - 1, k + 3)]) - py(o.cy[k - 3])
+  const dl = Math.hypot(dx, dy) || 1
+  dx /= dl
+  dy /= dl
+  const L = Math.max(14, Math.min(w * 0.9, 34)),
+    H = L * 0.55
+  const tipx = hx + dx * L * 0.5,
+    tipy = hy + dy * L * 0.5
+  const bx2 = hx - dx * L * 0.5,
+    by2 = hy - dy * L * 0.5
+  ctx.beginPath()
+  ctx.moveTo(tipx, tipy)
+  ctx.lineTo(bx2 - dy * H, by2 + dx * H)
+  ctx.lineTo(hx - dx * L * 0.15, hy - dy * L * 0.15)
+  ctx.lineTo(bx2 + dy * H, by2 - dx * H)
+  ctx.closePath()
+  ctx.fillStyle = '#fff'
+  ctx.strokeStyle = 'rgba(6,10,40,0.85)'
+  ctx.lineWidth = 3
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+  ctx.fill()
+  // rótulo por fuera de la pista, junto al extremo de la línea
+  const lx = x0 + ux * len + ux * 8,
+    ly = y0 + uy * len + uy * 8
+  const label = t('META')
+  ctx.font = "italic 700 12px Oswald, sans-serif"
+  const tw = ctx.measureText(label).width + 14
+  const lxc = lx + ux * (tw / 2 - 2),
+    lyc = ly + uy * 4
+  ctx.fillStyle = '#fff'
+  ctx.beginPath()
+  ctx.roundRect(lxc - tw / 2, lyc - 9, tw, 18, 4)
+  ctx.fill()
+  ctx.fillStyle = '#0a0e2e'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(label, lxc, lyc + 0.5)
+  ctx.restore()
+}
+
 function drawCorners(
   ctx: CanvasRenderingContext2D,
   corners: MapCorner[],
@@ -325,21 +423,7 @@ export default function TrackMap({ background, outline, main, others, colorMode,
         ctx.stroke()
         ctx.setLineDash([])
       }
-      // línea de meta a cuadros
-      const a = [px(outline.lx[0]), py(outline.ly[0])]
-      const b = [px(outline.rx[0]), py(outline.ry[0])]
-      ctx.lineCap = 'butt'
-      ctx.lineWidth = Math.max(3, Math.min(10, s * 1.5))
-      ctx.strokeStyle = '#fff'
-      ctx.beginPath()
-      ctx.moveTo(a[0], a[1])
-      ctx.lineTo(b[0], b[1])
-      ctx.stroke()
-      ctx.setLineDash([ctx.lineWidth, ctx.lineWidth])
-      ctx.strokeStyle = '#000'
-      ctx.stroke()
-      ctx.setLineDash([])
-      ctx.lineCap = 'round'
+      drawFinish(ctx, outline, px, py, s)
     } else if (background ?? main) {
       const ref = (background ?? main)!
       polyline(ref.X, ref.Y)
@@ -491,19 +575,39 @@ export default function TrackMap({ background, outline, main, others, colorMode,
       ctx.lineJoin = 'round'
       ctx.stroke()
     }
-    const c = cam.current
-    const vv = view()
-    const vw = vv.aw / c.s,
-      vh = vv.ah / c.s
-    ctx.strokeStyle = '#ff1d43'
-    ctx.lineWidth = 1.5
-    ctx.strokeRect(px(c.x - vw / 2), py(c.y + vh / 2), vw * s, vh * s)
+    // meta: pequeña marca blanca cruzando la pista
+    if (outline && outline.cx.length > 4) {
+      const mx = px(outline.cx[0]),
+        my = py(outline.cy[0])
+      let dx = px(outline.cx[3]) - mx,
+        dy = py(outline.cy[3]) - my
+      const dl = Math.hypot(dx, dy) || 1
+      dx /= dl
+      dy /= dl
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 2.5
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(mx - dy * 6, my + dx * 6)
+      ctx.lineTo(mx + dy * 6, my - dx * 6)
+      ctx.stroke()
+    }
+    // coche: punto con halo, sin recuadro
     const car = carPos()
     if (car) {
-      ctx.fillStyle = '#ff1d43'
+      const x = px(car.x),
+        y = py(car.y)
+      ctx.fillStyle = 'rgba(255,29,67,0.25)'
       ctx.beginPath()
-      ctx.arc(px(car.x), py(car.y), 4, 0, Math.PI * 2)
+      ctx.arc(x, y, 9, 0, Math.PI * 2)
       ctx.fill()
+      ctx.fillStyle = '#ff1d43'
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
     }
   }
 

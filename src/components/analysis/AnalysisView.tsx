@@ -437,7 +437,8 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
 
   const toggleCompareLap = (idx: number) => {
     const key = `lap:${session.id}:${idx}`
-    setCompare((c) => (c.some((x) => x.key === key) ? c.filter((x) => x.key !== key) : [...c, { key, kind: 'lap', sessionId: session.id, lapIndex: idx }]))
+    // solo una vuelta de referencia: elegir otra la sustituye
+    setCompare((c) => (c.some((x) => x.key === key) ? [] : [{ key, kind: 'lap', sessionId: session.id, lapIndex: idx }]))
   }
 
   const logEvents = useMemo(() => {
@@ -601,7 +602,15 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
             title={t('Comparar con otra vuelta')}
             trigger={() => (
               <>
-                <Icon name="plus" size={14} /> {t('Comparar')}
+                {traces.length > 1 ? (
+                  <>
+                    <Icon name="compare" size={14} /> {t('Cambiar')}
+                  </>
+                ) : (
+                  <>
+                    <Icon name="plus" size={14} /> {t('Comparar')}
+                  </>
+                )}
               </>
             )}
           >
@@ -764,7 +773,10 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
           refs={refs}
           onRefsChanged={() => listRefs().then(setRefs)}
           existing={compare}
-          onAdd={(item) => setCompare((c) => (c.some((x) => x.key === item.key) ? c : [...c, item]))}
+          onAdd={(item) => {
+            setCompare([item])
+            setDialog(false)
+          }}
           onClose={() => setDialog(false)}
         />
       )}
