@@ -1,9 +1,8 @@
-# Versión web en GitHub Pages (opcional): se publica en cada push a main.
+# Versión web en GitHub Pages (opcional). Manual: Actions → Web → Run workflow.
+# Requiere activar Pages (Settings → Pages → Source: GitHub Actions); en repos privados exige plan de pago.
 name: Web
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
