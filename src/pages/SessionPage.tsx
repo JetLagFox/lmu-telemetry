@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import TrackThumb from '../components/TrackThumb'
+import { BrandBadge, TYPE_CLASS } from '../components/analysis/CompareDialog'
 import { getSession, getSessionData } from '../lib/db'
 import { bestLapIndex, detectLaps, detectOffTracks, estimateTrackLength } from '../lib/analysis'
 import type { LoadedSession } from '../lib/types'
@@ -12,8 +14,8 @@ import { Logo } from '../components/Header'
 import { t } from '../lib/i18n'
 
 const TABS = [
-  { id: 'analysis', label: 'Análisis' },
-  { id: 'laps', label: 'Vueltas' },
+  { id: 'laps', label: 'Tiempos' },
+  { id: 'analysis', label: 'Telemetría' },
   { id: 'setup', label: 'Setup' },
   { id: 'log', label: 'Eventos' },
 ]
@@ -48,7 +50,7 @@ export function invalidateSession(id: string) {
   cache.delete(id)
 }
 
-export default function SessionPage({ id, tab = 'analysis', lap }: { id: string; tab?: string; lap?: number }) {
+export default function SessionPage({ id, tab = 'laps', lap }: { id: string; tab?: string; lap?: number }) {
   const [session, setSession] = useState<LoadedSession | null | undefined>(undefined)
 
   useEffect(() => {
@@ -80,11 +82,14 @@ export default function SessionPage({ id, tab = 'analysis', lap }: { id: string;
         <a href="#/" className="sbar-home" title={t('Mis sesiones')}>
           <Logo size={18} />
         </a>
+        <TrackThumb layout={m.layout || m.track} sessionId={id} size={44} />
         <div className="sbar-title">
           <h1>{m.layout || m.track}</h1>
           <span className="sbar-meta">
-            {sessionTypeLabel(m.sessionType)}
-            {m.carClass && <> · {m.carClass}</>} · {fmtDate(m.recordingTime)}
+            <span className={`type-tag ${TYPE_CLASS[m.sessionType] ?? ''}`}>{sessionTypeLabel(m.sessionType)}</span>
+            {m.carClass && <span className="tag">{m.carClass}</span>}
+            <BrandBadge car={m.car} carClass={m.carClass} />
+            <span>{fmtDate(m.recordingTime)}</span>
           </span>
         </div>
         <nav className="sbar-tabs">
@@ -94,6 +99,9 @@ export default function SessionPage({ id, tab = 'analysis', lap }: { id: string;
             </button>
           ))}
         </nav>
+        <button className="btn red sbar-go" onClick={() => navigate(`/session/${id}/analysis${best ? `/${best.index}` : ''}`)}>
+          {t('Ver telemetría')} →
+        </button>
         <div className="sbar-best" title={`${m.car || t('Coche desconocido')} · ${m.driver} · ${m.weather}`}>
           <span className="lbl">{t('Mejor vuelta')}</span>
           <span className="mono">{fmtLap(best?.time)}</span>

@@ -3048,3 +3048,21 @@ a.rec-row:hover .rec-go {
   color: #2fe07a;
   font-weight: 700;
 }
+
+/* cabecera de sesión */
+.sbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sbar-meta .brand-badge {
+  transform: scale(0.88);
+  transform-origin: left center;
+}
+.sbar-go {
+  white-space: nowrap;
+}
+.laps-tab tr.clickable:hover td {
+  background: rgba(255, 29, 67, 0.08);
+}

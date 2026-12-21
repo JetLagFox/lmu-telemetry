@@ -3,6 +3,9 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Tiempos": "Times",
+    "Ver telemetría": "View telemetry",
+    "Tiempos de la sesión": "Session times",
     "Nueva sesión cargada": "New session loaded",
     "{n} sesiones nuevas cargadas": "{n} new sessions loaded",
     "Cargando": "Loading",
@@ -148,6 +151,9 @@ const dict: Dict = {
     "Otros": "Other",
   },
   'pt-PT': {
+    "Tiempos": "Tempos",
+    "Ver telemetría": "Ver telemetria",
+    "Tiempos de la sesión": "Tempos da sessão",
     "Nueva sesión cargada": "Nova sessão carregada",
     "{n} sesiones nuevas cargadas": "{n} sessões novas carregadas",
     "Cargando": "A carregar",
@@ -293,6 +299,9 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   'pt-BR': {
+    "Tiempos": "Tempos",
+    "Ver telemetría": "Ver telemetria",
+    "Tiempos de la sesión": "Tempos da sessão",
     "Nueva sesión cargada": "Nova sessão carregada",
     "{n} sesiones nuevas cargadas": "{n} sessões novas carregadas",
     "Cargando": "Carregando",
@@ -438,6 +447,9 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   it: {
+    "Tiempos": "Tempi",
+    "Ver telemetría": "Vedi telemetria",
+    "Tiempos de la sesión": "Tempi della sessione",
     "Nueva sesión cargada": "Nuova sessione caricata",
     "{n} sesiones nuevas cargadas": "{n} nuove sessioni caricate",
     "Cargando": "Caricamento",

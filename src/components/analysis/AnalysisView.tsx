@@ -529,7 +529,7 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
       >
         {/* título y vuelta, dentro del mapa */}
         <div className="ov-top-left">
-          <a href="#/" className="ov-home" title={t('Mis sesiones')}>
+          <a href={`#/session/${session.id}/laps`} className="ov-home" title={t('Tiempos de la sesión')}>
             <Icon name="back" size={18} />
           </a>
           <div className="ov-title">

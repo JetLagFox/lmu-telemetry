@@ -72,7 +72,7 @@ export default function LapsTab({ session }: { session: LoadedSession }) {
                     {l.offTracks > 0 && <span className="tag yellow">{t('{n} salida(s) de pista', { n: l.offTracks })}</span>}
                   </td>
                   <td>
-                    <span className="btn sm ghost">{t('Analizar')}</span>
+                    <span className="btn sm ghost">{t('Telemetría')} →</span>
                   </td>
                 </tr>
               )
