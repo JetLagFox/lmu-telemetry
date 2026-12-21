@@ -37,26 +37,26 @@ langStore.subscribe(() => {
 })
 
 const base: Record<string, ChannelInfo> = {
-  'Throttle Pos': { label: 'Acelerador', group: G.inputs, color: '#2fe07a', decimals: 0, range: [0, 100] },
+  'Throttle Pos': { label: 'Acelerador', group: G.inputs, color: '#22e39a', decimals: 0, range: [0, 100] },
   'Throttle Pos Unfiltered': { label: 'Acelerador (sin filtrar)', group: G.inputs, color: '#1fa85a', decimals: 0, range: [0, 100] },
-  'Brake Pos': { label: 'Freno', group: G.inputs, color: '#ff1d43', decimals: 0, range: [0, 100] },
+  'Brake Pos': { label: 'Freno', group: G.inputs, color: '#ff4d5e', decimals: 0, range: [0, 100] },
   'Brake Pos Unfiltered': { label: 'Freno (sin filtrar)', group: G.inputs, color: '#c2142f', decimals: 0, range: [0, 100] },
   'Clutch Pos': { label: 'Embrague', group: G.inputs, color: '#9aa7ff', decimals: 0, range: [0, 100] },
   'Clutch Pos Unfiltered': { label: 'Embrague (sin filtrar)', group: G.inputs, color: '#7a86d8', decimals: 0, range: [0, 100] },
-  'Steering Pos': { label: 'Volante', group: G.inputs, color: '#ffc531', decimals: 1 },
+  'Steering Pos': { label: 'Volante', group: G.inputs, color: '#a99bff', decimals: 1 },
   'Steering Pos Filtered': { label: 'Volante (filtrado)', group: G.inputs, color: '#e3ad20', decimals: 1 },
   'Steering Pos Unfiltered': { label: 'Volante (sin filtrar)', group: G.inputs, color: '#c99a1c', decimals: 1 },
   'Steering Shaft Torque': { label: 'Par en columna', group: G.inputs, color: '#ff9f43', decimals: 1 },
   'Steering Shaft Torque Unfiltered': { label: 'Par en columna (sin filtrar)', group: G.inputs, color: '#d9822d', decimals: 1 },
   'FFB Output': { label: 'Force feedback', group: G.inputs, color: '#d17bff', decimals: 1, range: [-100, 100] },
-  Gear: { label: 'Marcha', group: G.engine, color: '#4fc3ff', decimals: 0 },
-  'Engine RPM': { label: 'RPM', group: G.engine, color: '#ff4a0f', decimals: 0 },
+  Gear: { label: 'Marcha', group: G.engine, color: '#d6dbf0', decimals: 0 },
+  'Engine RPM': { label: 'RPM', group: G.engine, color: '#ff9a3c', decimals: 0 },
   'Clutch RPM': { label: 'RPM embrague', group: G.engine, color: '#c4400f', decimals: 0 },
   'Engine Oil Temp': { label: 'Temp. aceite', group: G.engine, color: '#ffb347', decimals: 1 },
   'Engine Water Temp': { label: 'Temp. agua', group: G.engine, color: '#4fa8ff', decimals: 1 },
   'Turbo Boost Pressure': { label: 'Presión turbo', group: G.engine, color: '#a0e7ff', decimals: 0 },
   OverheatingState: { label: 'Sobrecalentamiento', group: G.engine, color: '#ff6b6b', decimals: 0 },
-  'Ground Speed': { label: 'Velocidad', group: G.dynamics, color: '#ffffff', decimals: 1 },
+  'Ground Speed': { label: 'Velocidad', group: G.dynamics, color: '#3fd8e8', decimals: 1 },
   'GPS Speed': { label: 'Velocidad GPS', group: G.dynamics, color: '#d0d6ff', decimals: 2 },
   'Wheel Speed': { label: 'Vel. rueda', group: G.dynamics, color: '#b9c3ff', decimals: 1 },
   'G Force Lat': { label: 'G lateral', group: G.dynamics, color: '#ff7ab6', decimals: 2 },
@@ -203,4 +203,4 @@ export const DEFAULT_CHARTS: string[][] = [
   ['Steering Pos'],
 ]
 
-export const TRACE_COLORS = ['#ff1d43', '#4fc3ff', '#ffc531', '#2fe07a', '#d17bff', '#ff8a5c', '#ffffff', '#7affd4']
+export const TRACE_COLORS = ['#ff1d43', '#b57bff', '#ffc531', '#2fe07a', '#d17bff', '#ff8a5c', '#ffffff', '#7affd4']

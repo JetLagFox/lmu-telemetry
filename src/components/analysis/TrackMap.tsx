@@ -309,10 +309,10 @@ export default function TrackMap({ background, outline, main, others, colorMode,
       ctx.moveTo(px(outline.rx[0]), py(outline.ry[0]))
       for (let i = 1; i < n; i++) ctx.lineTo(px(outline.rx[i]), py(outline.ry[i]))
       ctx.closePath()
-      ctx.fillStyle = s > 1 ? '#262f6b' : 'rgba(120,135,200,0.25)'
+      ctx.fillStyle = s > 1 ? '#161c44' : 'rgba(120,135,200,0.16)'
       ctx.fill('evenodd')
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'
-      ctx.lineWidth = s > 1 ? 2.5 : 1.2
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'
+      ctx.lineWidth = s > 1 ? 1.5 : 1
       polyline(outline.lx, outline.ly, true)
       ctx.stroke()
       polyline(outline.rx, outline.ry, true)
@@ -356,13 +356,13 @@ export default function TrackMap({ background, outline, main, others, colorMode,
     }
 
     // grosor ≈ ancho del coche (2 m) al acercar
-    const lineW = Math.max(3, Math.min(2.2 * s, 14))
+    const lineW = Math.max(2.5, Math.min(0.9 * s, 5))
     for (const o of others) {
       polyline(o.X, o.Y)
       ctx.strokeStyle = o.color
       ctx.globalAlpha = 0.9
-      ctx.lineWidth = Math.max(1.5, lineW * 0.6)
-      ctx.setLineDash([lineW * 1.6, lineW * 1.2])
+      ctx.lineWidth = Math.max(1.5, lineW * 0.75)
+      ctx.setLineDash([lineW * 2, lineW * 1.4])
       ctx.stroke()
       ctx.setLineDash([])
       ctx.globalAlpha = 1
@@ -397,11 +397,11 @@ export default function TrackMap({ background, outline, main, others, colorMode,
         if (colorMode === 'inputs') {
           const br = main.brake?.[i] ?? 0
           const th = main.throttle?.[i] ?? 0
-          if (br > 2) col = br > 60 ? '#ff1d43' : br > 25 ? '#ff4d6a' : '#ff8095'
-          else if (th > 98) col = '#2fe07a'
-          else if (th > 50) col = '#6fe9a2'
-          else if (th > 2) col = '#a6f0c5'
-          else col = '#9aa3c7'
+          if (br > 2) col = br > 60 ? '#ff3b52' : br > 25 ? '#ff6b7a' : '#ff9aa4'
+          else if (th > 98) col = '#22e39a'
+          else if (th > 50) col = '#74efc0'
+          else if (th > 2) col = '#b3f5dc'
+          else col = '#8f9ad0'
         } else if (colorMode === 'speed' && main.speed) col = speedColor(main.speed[i], vmin, vmax)
         else if (colorMode === 'gear' && main.gear) col = GEAR_COLORS[Math.max(0, Math.min(8, Math.round(main.gear[i])))]
         else if (colorMode === 'delta' && main.deltaRate) {

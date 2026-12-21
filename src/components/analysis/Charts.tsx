@@ -22,6 +22,8 @@ export interface ChartDef {
   step?: boolean
   range?: [number, number]
   zeroLine?: boolean
+  /** color del canal (título y escala) */
+  color?: string
 }
 
 interface Props {
@@ -55,7 +57,7 @@ function hexA(hex: string, a: number) {
 function areaFill(color: string) {
   return (u: uPlot) => {
     const g = u.ctx.createLinearGradient(0, u.bbox.top, 0, u.bbox.top + u.bbox.height)
-    g.addColorStop(0, hexA(color, 0.16))
+    g.addColorStop(0, hexA(color, 0.24))
     g.addColorStop(1, hexA(color, 0))
     return g
   }
@@ -134,7 +136,7 @@ function Chart({
     const opts: uPlot.Options = {
       width: el.clientWidth,
       height: el.clientHeight || def.height,
-      padding: [6, 10, 0, 16],
+      padding: [8, 4, 0, 16],
       legend: { show: false },
       cursor: {
         // sin selección por arrastre: arrastrar mueve el cabezal, la rueda hace zoom
@@ -144,7 +146,7 @@ function Chart({
       },
       scales: {
         x: { time: false },
-        y: def.range ? { range: def.range } : { range: (_u, mn, mx) => (mn === mx ? [mn - 1, mx + 1] : [mn - (mx - mn) * 0.05, mx + (mx - mn) * 0.05]) },
+        y: def.range ? { range: [def.range[0] - (def.range[1] - def.range[0]) * 0.08, def.range[1] + (def.range[1] - def.range[0]) * 0.08] } : { range: (_u, mn, mx) => (mn === mx ? [mn - 1, mx + 1] : [mn - (mx - mn) * 0.05, mx + (mx - mn) * 0.05]) },
       },
       axes: [
         {
@@ -157,13 +159,16 @@ function Chart({
           font: '500 10px Inter',
         },
         {
-          // sin números en el eje Y: el valor exacto va a la derecha del título
+          // escala discreta a la derecha, en el color del canal
+          side: 1,
+          stroke: def.color ? hexA(def.color, 0.55) : 'rgba(255,255,255,0.4)',
           grid: { stroke: 'rgba(255,255,255,0.045)', width: 1 },
           ticks: { show: false },
-          splits: (_u, _i, mn, mx) => [mn, (mn + mx) / 2, mx],
-          values: (_u, vals) => vals.map(() => ''),
-          size: 0,
-          gap: 0,
+          splits: (_u, _i, mn, mx) => (def.range ? [def.range[0], def.range[1]] : [mn + (mx - mn) * 0.14, mx - (mx - mn) * 0.14]),
+          values: (_u, vals) => vals.map((v) => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toString() : Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1))),
+          size: 34,
+          gap: 4,
+          font: '500 9px "JetBrains Mono", monospace',
         },
       ],
       series: [
@@ -171,8 +176,9 @@ function Chart({
         ...def.series.map((s, i) => ({
           stroke: s.color,
           width: s.width ?? (i === 0 ? 1.6 : 1.3),
-          fill: i === 0 && !def.zeroLine && s.color.startsWith('#') ? areaFill(s.color) : undefined,
-          dash: s.dash ? [5, 4] : undefined,
+          fill: i === 0 && def.zeroLine && def.series.length === 1 ? 'rgba(255,77,94,0.16)' : i === 0 && !def.zeroLine && s.color.startsWith('#') ? areaFill(s.color) : undefined,
+          fillTo: def.zeroLine ? 0 : undefined,
+          dash: s.dash ? [2, 3] : undefined,
           paths: def.step ? uPlot.paths.stepped!({ align: 1 }) : undefined,
           points: { show: false },
         })),
@@ -367,7 +373,7 @@ function Chart({
   return (
     <div className="chart" style={{ flexGrow: def.height / 110, minHeight: Math.round(def.height * 0.4) }}>
       <div className="chart-head">
-        <span className="chart-title" style={{ color: def.series.length === 1 ? def.series[0].color : undefined }}>
+        <span className="chart-title" style={{ color: def.color ?? (def.series.length === 1 ? def.series[0].color : undefined) }}>
           {def.title}
           {unit && <span className="faint"> · {unit}</span>}
         </span>

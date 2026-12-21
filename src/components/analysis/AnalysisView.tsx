@@ -163,7 +163,8 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
         unit: 's',
         height: 120,
         zeroLine: true,
-        series: traces.slice(1).map((tr) => ({ label: tr.label, color: tr.color, data: deltaOnGrid(tr, main, main.dist), width: 1.8 })),
+        color: '#ff4d5e',
+        series: traces.slice(1).map((tr, i) => ({ label: tr.label, color: i === 0 ? '#ff4d5e' : tr.color, data: deltaOnGrid(tr, main, main.dist), width: 1.6 })),
       })
     }
     for (const k of charts) {
@@ -172,15 +173,18 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
       const step = isDiscrete(k) || !!session.events[k]
       let series
       if (mode === 'lap') {
+        // como en las pantallas de telemetría: tu vuelta en el color del canal, la comparada punteada en blanco
         series = traces.map((tr, i) => ({
           label: tr.label,
-          color: traces.length > 1 ? tr.color : info.color,
+          color: i === 0 ? info.color : i === 1 ? '#e8ebf7' : tr.color,
+          dash: i > 0,
+          width: i === 0 ? 1.7 : 1.4,
           data: scaleArr(k, unitOf(k), i === 0 ? (tr.channels[k] ?? new Float32Array(main.dist.length).fill(NaN)) : traceOnGrid(tr, k, main.dist)),
         }))
       } else {
         series = [{ label: info.label, color: info.color, data: getSessionSeries(k) }]
       }
-      defs.push({ id: k, keys: [k], title: info.label, unit, height: k === 'Gear' ? 90 : 110, series, step, range: info.range })
+      defs.push({ id: k, keys: [k], title: info.label, unit, height: k === 'Gear' ? 90 : 110, series, step, range: info.range, color: info.color })
     }
     return defs
   }, [main, traces, charts, mode, getSessionSeries, unitOf, session])
