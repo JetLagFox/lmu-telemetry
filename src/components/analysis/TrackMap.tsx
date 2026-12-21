@@ -31,6 +31,7 @@ interface Props {
   others: MapPath[]
   colorMode: ColorMode
   markersAt: (x: number) => CarMarker[]
+  corners?: MapCorner[]
   onPick?: (index: number) => void
   points?: { x: number; y: number; color: string }[]
   children?: ReactNode
@@ -79,6 +80,20 @@ function boundsOf(X: ArrayLike<number>, Y: ArrayLike<number>, into?: Bounds): Bo
   return b
 }
 
+export interface MapCorner {
+  label: string
+  major: boolean
+  /** posición de la etiqueta T# (fuera de la pista, en el vértice) */
+  lx: number
+  ly: number
+  /** carteles 300/200/100 junto al borde exterior */
+  boards: { x: number; y: number; text: string }[]
+  /** inicio de frenada de cada vuelta, sobre su trazada */
+  brakes: { x: number; y: number; heading: number; color: string; text: string; main: boolean }[]
+  /** 1 si la curva gira a la izquierda (etiquetas de frenada por dentro, carteles por fuera) */
+  side: 1 | -1
+}
+
 export interface CarMarker {
   x: number
   y: number
@@ -86,6 +101,92 @@ export interface CarMarker {
   /** Rumbo en radianes (coordenadas del circuito, 0 = +X). */
   heading?: number
   label?: string
+}
+
+function drawCorners(
+  ctx: CanvasRenderingContext2D,
+  corners: MapCorner[],
+  px: (x: number) => number,
+  py: (y: number) => number,
+  s: number,
+  vis: (x: number, y: number) => boolean,
+) {
+  const close = s > 2.2 // con zoom suficiente se ven carteles y frenadas
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (const c of corners) {
+    if (close && c.major) {
+      // carteles: placa blanca con la distancia, como los de pista
+      for (const b of c.boards) {
+        if (!vis(b.x, b.y)) continue
+        const x = px(b.x),
+          y = py(b.y)
+        ctx.font = '700 10px Inter, sans-serif'
+        const w = ctx.measureText(b.text).width + 10
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'
+        ctx.fillRect(x - w / 2 + 1, y - 8 + 2, w, 16)
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(x - w / 2, y - 8, w, 16)
+        ctx.fillStyle = '#0a0e2e'
+        ctx.fillText(b.text, x, y + 0.5)
+      }
+      // inicio de frenada de cada vuelta: raya sobre su trazada
+      for (const b of c.brakes) {
+        if (!vis(b.x, b.y)) continue
+        const x = px(b.x),
+          y = py(b.y)
+        // normal a la izquierda de la marcha, en pantalla (eje Y invertido)
+        const nx = -Math.sin(b.heading) * c.side,
+          ny = -Math.cos(b.heading) * c.side
+        const half = Math.max(7, Math.min(3.2 * s, 18))
+        ctx.lineCap = 'round'
+        ctx.lineWidth = 4
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)'
+        ctx.beginPath()
+        ctx.moveTo(x - nx * half, y - ny * half)
+        ctx.lineTo(x + nx * half, y + ny * half)
+        ctx.stroke()
+        ctx.lineWidth = 2.5
+        ctx.strokeStyle = b.color
+        ctx.stroke()
+        ctx.font = `${b.main ? 700 : 600} 10px Inter, sans-serif`
+        // la del comparado algo más lejos para que no se pisen
+        const off = half + (b.main ? 18 : 44)
+        const tx = x + nx * off,
+          ty = y + ny * off
+        const w = ctx.measureText(b.text).width + 10
+        ctx.fillStyle = b.main ? b.color : 'rgba(6,10,40,0.9)'
+        ctx.beginPath()
+        ctx.roundRect(tx - w / 2, ty - 8, w, 16, 4)
+        ctx.fill()
+        if (!b.main) {
+          ctx.lineWidth = 1
+          ctx.strokeStyle = b.color
+          ctx.stroke()
+        }
+        ctx.fillStyle = b.main ? '#fff' : b.color
+        ctx.fillText(b.text, tx, ty + 0.5)
+      }
+    }
+    // número de curva
+    if (!vis(c.lx, c.ly)) continue
+    if (!close && !c.major) continue
+    const x = px(c.lx),
+      y = py(c.ly)
+    const r = close ? 13 : 10
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = c.major ? 'rgba(6,10,40,0.9)' : 'rgba(6,10,40,0.6)'
+    ctx.fill()
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = c.major ? '#ffc531' : 'rgba(255,255,255,0.35)'
+    ctx.stroke()
+    ctx.font = `700 ${close ? 11 : 9}px Inter, sans-serif`
+    ctx.fillStyle = c.major ? '#ffc531' : 'rgba(255,255,255,0.7)'
+    ctx.fillText(c.label, x, y + 0.5)
+  }
+  ctx.restore()
 }
 
 function drawTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, main: boolean, below: boolean) {
@@ -110,13 +211,13 @@ function drawTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: stri
   ctx.restore()
 }
 
-export default function TrackMap({ background, outline, main, others, colorMode, markersAt, onPick, points, children, extraControls, inset }: Props) {
+export default function TrackMap({ background, outline, main, others, colorMode, markersAt, onPick, points, children, extraControls, inset, corners }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const miniRef = useRef<HTMLCanvasElement>(null)
   const [follow, setFollow] = useState(true)
-  const props = useRef({ background, outline, main, others, colorMode, markersAt, points, follow, inset })
-  props.current = { background, outline, main, others, colorMode, markersAt, points, follow, inset }
+  const props = useRef({ background, outline, main, others, colorMode, markersAt, points, follow, inset, corners })
+  props.current = { background, outline, main, others, colorMode, markersAt, points, follow, inset, corners }
   // centro óptico (en px) y tamaño libre del área visible
   const view = () => {
     const wrap = wrapRef.current!
@@ -188,7 +289,7 @@ export default function TrackMap({ background, outline, main, others, colorMode,
     const cv = canvasRef.current
     const wrap = wrapRef.current
     if (!cv || !wrap) return
-    const { outline, background, main, others, colorMode, points, markersAt } = props.current
+    const { outline, background, main, others, colorMode, points, markersAt, corners } = props.current
     const dpr = window.devicePixelRatio || 1
     const W = wrap.clientWidth
     const H = wrap.clientHeight
@@ -364,11 +465,14 @@ export default function TrackMap({ background, outline, main, others, colorMode,
       ctx.fill()
     }
 
+    // curvas: carteles, puntos de frenada y número
+    if (corners?.length) drawCorners(ctx, corners, px, py, s, vis)
+
     // coches
     const xc = cursor.get().x
     if (xc != null) {
       const ms = markersAt(xc)
-      const L = Math.max(46, Math.min(5.5 * s, 72))
+      const L = props.current.follow ? Math.max(46, Math.min(5.5 * s, 72)) : Math.max(22, Math.min(5.5 * s, 40))
       const pts = ms.map((mk) => (Number.isFinite(mk.x) && Number.isFinite(mk.y) ? { sx: px(mk.x), sy: py(mk.y) } : null))
       // el comparado se dibuja debajo; tu coche siempre encima
       for (let i = ms.length - 1; i >= 0; i--) {

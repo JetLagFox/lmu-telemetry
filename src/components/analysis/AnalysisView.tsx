@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Lap, LapTrace, LoadedSession, SharedLap } from '../../lib/types'
 import { cursor, xRange } from '../../lib/cursor'
 import { channelInfo, displayUnit, DEFAULT_CHARTS, GROUP_ORDER, TRACE_COLORS } from '../../lib/channels'
+import { cornerLapInfo, detectCorners, outsideEdgeAt } from '../../lib/corners'
 import { buildTrackOutline, deltaOnGrid, distAtTime, isDiscrete, isTimedLap, project, sampleChannel, sampleChannelNearest, sampleEvent, seriesAtTimes, traceAt, traceOnGrid } from '../../lib/analysis'
 import { lapTrace } from '../../lib/traces'
 import { sharedToTrace } from '../../lib/share'
@@ -10,7 +11,7 @@ import { loadSession } from '../../pages/SessionPage'
 import { fmtClock, fmtDate, fmtDelta, fmtLap, fmtSector, sessionTypeLabel } from '../../lib/format'
 import { navigate } from '../../App'
 import LapScrubber from './LapScrubber'
-import TrackMap, { type ColorMode, type MapMain } from './TrackMap'
+import TrackMap, { type ColorMode, type MapCorner, type MapMain } from './TrackMap'
 import Charts, { type ChartDef } from './Charts'
 import DataPanel from './DataPanel'
 import Timeline from './Timeline'
@@ -18,6 +19,7 @@ import Player from './Player'
 import CompareDialog, { type CompareItem } from './CompareDialog'
 import ShareLapButtons from './ShareLapButtons'
 import Hud from './Hud'
+import CornerCard from './CornerCard'
 import Popover from '../ui/Popover'
 import LangPicker from '../LangPicker'
 import Icon from '../ui/Icon'
@@ -184,15 +186,22 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
     return defs
   }, [main, traces, charts, mode, getSessionSeries, unitOf, session])
 
+  // curvas: se detectan sobre la mejor vuelta para que T1, T2… no cambien al elegir otra
+  const corners = useMemo(() => {
+    const ref = session.bestLapIndex != null ? lapTrace(session, session.bestLapIndex, '#fff') : null
+    return ref ? detectCorners(ref) : []
+  }, [session])
+
   const markers = useMemo(() => {
     if (!main) return []
     if (mode === 'lap') {
-      if (!main.sectors) return []
       const T = main.channels['Time']
-      return [main.sectors[0], main.sectors[0] + main.sectors[1]].map((t, i) => ({ x: main.dist[findIndex(T, t)], label: `S${i + 2}` }))
+      const sec = main.sectors ? [main.sectors[0], main.sectors[0] + main.sectors[1]].map((t, i) => ({ x: main.dist[findIndex(T, t)], label: `S${i + 2}` })) : []
+      const cor = corners.map((c) => ({ x: c.apex, label: `T${c.n}`, kind: 'corner' as const, major: c.major }))
+      return [...sec, ...cor]
     }
     return session.laps.map((l) => ({ x: l.start, label: t('V{n}', { n: l.number }) }))
-  }, [main, mode, session])
+  }, [main, mode, session, corners])
 
   // ---------- canales disponibles ----------
   const allKeys = useMemo(() => {
@@ -277,6 +286,45 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
     () => buildTrackOutline({ ...session, sessionType: session.meta.sessionType }, session.laps, session.trackLength),
     [session],
   )
+
+  const cornerInfo = useMemo(
+    () => (mode === 'lap' ? traces.map((tr) => corners.map((c, j) => cornerLapInfo(tr, c, corners[j - 1]))) : []),
+    [corners, traces, mode],
+  )
+
+  const mapCorners: MapCorner[] = useMemo(() => {
+    if (mode !== 'lap' || !outline || !corners.length) return []
+    const L = session.trackLength
+    return corners.map((c, j) => {
+      const prev = corners[j - 1]
+      const lab = outsideEdgeAt(outline, c.apex, L, c.dir === 'L' ? 'R' : 'L') ?? [NaN, NaN]
+      // la etiqueta va por dentro de la curva, algo separada del borde
+      const boards: MapCorner['boards'] = []
+      for (const b of [300, 200, 100]) {
+        const d = c.turnIn - b
+        if (d < 0 || (prev && d < prev.exit + 10)) continue
+        const p = outsideEdgeAt(outline, d, L, c.dir)
+        if (p) boards.push({ x: p[0], y: p[1], text: String(b) })
+      }
+      const brakes: MapCorner['brakes'] = []
+      traces.forEach((tr, i) => {
+        const info = cornerInfo[i]?.[j]
+        if (!info || info.brakeAt == null) return
+        const d = info.brakeAt
+        const hx = traceAt(tr, 'X', d + 3) - traceAt(tr, 'X', d - 3)
+        const hy = traceAt(tr, 'Y', d + 3) - traceAt(tr, 'Y', d - 3)
+        brakes.push({
+          x: traceAt(tr, 'X', d),
+          y: traceAt(tr, 'Y', d),
+          heading: Math.atan2(hy, hx),
+          color: tr.color,
+          text: `${info.brakeToTurnIn} m`,
+          main: i === 0,
+        })
+      })
+      return { label: `T${c.n}`, major: c.major, lx: lab[0], ly: lab[1], boards, brakes, side: c.dir === 'L' ? 1 : -1 }
+    })
+  }, [mode, outline, corners, cornerInfo, traces, session])
 
   const mapMain: MapMain | null = useMemo(() => {
     if (!main) return null
@@ -465,6 +513,7 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
         others={mode === 'lap' ? traces.slice(1).map((t) => ({ X: t.channels['X'] ?? [], Y: t.channels['Y'] ?? [], color: t.color })) : []}
         colorMode={colorMode === 'delta' && (mode !== 'lap' || traces.length < 2) ? 'inputs' : colorMode}
         markersAt={markersAt}
+        corners={mapCorners}
         onPick={onPick}
         points={offPoints}
         inset={{ top: shortScreen ? 54 : 64, right: 72, bottom: stripH + TRANSPORT_H, left: 0 }}
@@ -645,6 +694,7 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
         </div>
 
         <Hud valuesAt={valuesAt} traces={panelTraces} />
+        {mode === 'lap' && <CornerCard corners={corners} info={cornerInfo} traces={traces} />}
 
         {/* iconos de canales en el lateral */}
         <div className="rail">

@@ -28,7 +28,7 @@ interface Props {
   x: Float64Array
   xKind: 'dist' | 'time'
   charts: ChartDef[]
-  markers?: { x: number; label: string }[]
+  markers?: ChartMarker[]
   onRemove?: (id: string) => void
   onMove?: (id: string, dir: -1 | 1) => void
 }
@@ -59,6 +59,14 @@ function areaFill(color: string) {
     g.addColorStop(1, hexA(color, 0))
     return g
   }
+}
+
+export interface ChartMarker {
+  x: number
+  label: string
+  /** 'corner': marca discreta de curva (T1, T2…) */
+  kind?: 'corner'
+  major?: boolean
 }
 
 function fmtX(kind: 'dist' | 'time', v: number) {
@@ -103,7 +111,7 @@ function Chart({
   xKind: 'dist' | 'time'
   def: ChartDef
   showAxis: boolean
-  markers?: { x: number; label: string }[]
+  markers?: ChartMarker[]
   onRemove?: (id: string) => void
   onMove?: (id: string, dir: -1 | 1) => void
 }) {
@@ -188,8 +196,26 @@ function Chart({
             for (const m of markersRef.current ?? []) {
               const px = u.valToPos(m.x, 'x', true)
               if (px < u.bbox.left || px > u.bbox.left + u.bbox.width) continue
-              // franja suave + línea nítida: el sector se lee sin tapar las curvas
               const dpr = devicePixelRatio || 1
+              if (m.kind === 'corner') {
+                // curva: línea muy tenue y número arriba (solo en la primera gráfica)
+                ctx.strokeStyle = m.major ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)'
+                ctx.lineWidth = dpr
+                ctx.beginPath()
+                ctx.moveTo(px, u.bbox.top)
+                ctx.lineTo(px, u.bbox.top + u.bbox.height)
+                ctx.stroke()
+                if (showLabelsRef.current) {
+                  ctx.font = `700 ${9 * dpr}px Inter, sans-serif`
+                  ctx.fillStyle = m.major ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.4)'
+                  ctx.textAlign = 'center'
+                  ctx.textBaseline = 'top'
+                  ctx.fillText(m.label, px, u.bbox.top + 18 * dpr)
+                  ctx.textAlign = 'start'
+                }
+                continue
+              }
+              // franja suave + línea nítida: el sector se lee sin tapar las curvas
               ctx.fillStyle = 'rgba(255,197,49,0.07)'
               ctx.fillRect(px - 3 * dpr, u.bbox.top, 6 * dpr, u.bbox.height)
               ctx.strokeStyle = 'rgba(255,197,49,0.75)'
