@@ -23,43 +23,47 @@ export default function Hud({ valuesAt, traces, maxRpm = 8000 }: Props) {
   const thr = Math.max(0, Math.min(100, g('Throttle Pos') ?? 0))
   const brk = Math.max(0, Math.min(100, g('Brake Pos') ?? 0))
   const steer = g('Steering Pos') ?? 0
+  const gLat = g('G Force Lat') ?? 0
+  const gLong = g('G Force Long') ?? 0
   const rpmF = Math.min(1, rpm / maxRpm)
-  const gearTxt = !Number.isFinite(gear) ? '–' : gear === 0 ? 'N' : gear < 0 ? 'R' : String(gear)
+  const LIGHTS = 12
   return (
-    <div className="hud-float hx">
-      <div className="hx-rpm">
-        <b className={rpmF > 0.94 ? 'limit' : ''} style={{ width: `${rpmF * 100}%` }} />
+    <div className="hud-float">
+      <div className="hf-lights">
+        {Array.from({ length: LIGHTS }, (_, i) => {
+          const lit = rpmF > 0.55 + (i / LIGHTS) * 0.42
+          // sin brillos ni arcoíris: blancas y las últimas en rojo, como el corte
+          const c = i < LIGHTS - 3 ? 'rgba(255,255,255,.85)' : '#ff1d43'
+          return <i key={i} style={lit ? { background: c } : undefined} />
+        })}
       </div>
-      <div className="hx-main">
-        <div className="hx-cell hx-speed">
-          <b className="hx-num">{Number.isFinite(speed) ? Math.round(speed) : '–'}</b>
-          <span>km/h</span>
+      <div className="hf-main">
+        <div className="hf-speed">
+          <span className="hf-big">{Number.isFinite(speed) ? Math.round(speed) : '–'}</span>
+          <span className="hf-lbl">km/h</span>
         </div>
-        <div className="hx-cell">
-          <b className="hx-num gear">{gearTxt}</b>
-          <span className="mono">{Math.round(rpm)} rpm</span>
+        <div className="hf-gear">
+          <span>{!Number.isFinite(gear) ? '–' : gear === 0 ? 'N' : gear < 0 ? 'R' : gear}</span>
+          <span className="hf-lbl">{Math.round(rpm)} rpm</span>
         </div>
-        <div className="hx-sep" />
-        <div className="hx-cell" title={t('Freno {b}% · Acelerador {t}%', { b: Math.round(brk), t: Math.round(thr) })}>
-          <div className="hx-pedals">
-            <i>
-              <b className="throttle" style={{ height: `${thr}%` }} />
-            </i>
-            <i>
-              <b className="brake" style={{ height: `${brk}%` }} />
-            </i>
+        <div className="hf-pedals" title={t('Freno {b}% · Acelerador {t}%', { b: Math.round(brk), t: Math.round(thr) })}>
+          <div className="hf-pedal">
+            <div className="brake" style={{ height: `${brk}%` }} />
           </div>
-          <span>{t('Acel.')} · {t('Freno')}</span>
+          <div className="hf-pedal">
+            <div className="throttle" style={{ height: `${thr}%` }} />
+          </div>
         </div>
-        <div className="hx-cell">
-          <svg className="hx-wheel" viewBox="-22 -22 44 44" style={{ transform: `rotate(${steer * 2.7}deg)` }} aria-hidden="true">
-            <path d="M-18 -7 Q-18 -15 -10 -15 H10 Q18 -15 18 -7 V3 Q18 13 8 13 H-8 Q-18 13 -18 3 Z" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinejoin="round" />
-            <path d="M-17 -1 H-6 M6 -1 H17 M0 4 V12" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-            <rect x="-7" y="-5" width="14" height="9" rx="3" fill="#fff" />
-            <rect x="-1.6" y="-17" width="3.2" height="5" rx="1" fill="#ff1d43" />
-          </svg>
-          <span>{t('Volante')}</span>
-        </div>
+        <svg className="hf-wheel" viewBox="-20 -20 40 40" style={{ transform: `rotate(${steer * 2.7}deg)` }}>
+          <circle r="15" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="2.5" />
+          <path d="M-15 1h30M0 1v14" stroke="rgba(255,255,255,.85)" strokeWidth="2.5" />
+          <rect x="-1.25" y="-17.5" width="2.5" height="5" rx="1" fill="#ff1d43" />
+        </svg>
+        <svg className="hf-gg" viewBox="-22 -22 44 44" aria-label={t('Fuerzas G')}>
+          <circle r="20" fill="none" stroke="rgba(255,255,255,.18)" />
+          <circle r="10" fill="none" stroke="rgba(255,255,255,.1)" />
+          <circle cx={Math.max(-20, Math.min(20, -gLat * 6.6))} cy={Math.max(-20, Math.min(20, gLong * 6.6))} r="3.2" fill="#fff" />
+        </svg>
       </div>
       {traces.length > 1 && (
         <div className="hf-duel">

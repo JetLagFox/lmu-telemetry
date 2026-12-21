@@ -3474,118 +3474,17 @@ table.lt-table tr.clickable:hover .lt-go {
   transform: none;
 }
 
-
-/* ---------- instrumentación integrada ---------- */
-.hud-float.hx {
-  padding: 0 18px 12px;
-  gap: 0;
-  border-radius: 14px;
-  overflow: hidden;
+/* instrumentación: la misma, con la tipografía de la app y luces planas */
+.hf-lights {
+  gap: 3px;
 }
-.hx-rpm {
+.hf-lights i {
   height: 3px;
-  margin: 0 -18px 12px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: 0;
 }
-.hx-rpm b {
-  display: block;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.85);
-  transition: width 0.08s linear;
-}
-.hx-rpm b.limit {
-  background: var(--red);
-}
-.hx-main {
-  display: flex;
-  align-items: stretch;
-  gap: 20px;
-}
-.hx-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.hx-cell > span {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-  white-space: nowrap;
-}
-.hx-cell > span.mono {
-  letter-spacing: 0.06em;
-}
-.hx-speed {
-  align-items: flex-start;
-}
-.hx-num {
-  height: 52px;
-  display: flex;
-  align-items: center;
-  font: italic 600 50px/1 'Oswald', sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-.hx-speed .hx-num {
-  min-width: 2.6ch;
-}
-.hx-num.gear {
-  min-width: 1ch;
-  justify-content: center;
-  color: var(--red);
-}
-.hx-sep {
-  width: 1px;
-  background: rgba(255, 255, 255, 0.08);
-}
-.hx-pedals {
-  height: 52px;
-  display: flex;
-  gap: 6px;
-}
-.hx-pedals i {
-  position: relative;
-  width: 16px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-.hx-pedals b {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border-radius: 4px;
-}
-.hx-pedals b.throttle {
-  background: #22e39a;
-}
-.hx-pedals b.brake {
-  background: #ff4d5e;
-}
-.hx-wheel {
-  width: 52px;
-  height: 52px;
-  transition: transform 0.08s linear;
-}
-.hud-float.hx .hf-duel {
-  margin-top: 12px;
-}
-@media (max-width: 1100px) {
-  .hx-num {
-    height: 40px;
-    font-size: 38px;
-  }
-  .hx-pedals,
-  .hx-wheel {
-    height: 40px;
-  }
-  .hx-wheel {
-    width: 40px;
-  }
-  .hx-main {
-    gap: 14px;
-  }
+.hf-big {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0;
 }
