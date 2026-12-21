@@ -3,6 +3,9 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Mismo punto": "Same point",
+    "Fantasma": "Ghost",
+    "Cómo se coloca en el mapa el coche de referencia": "How the reference car is placed on the map",
     "Esta sesión no tiene vueltas con tiempo.": "This session has no timed laps.",
     META: 'FINISH',
     'Vel.': 'Spd',
@@ -119,6 +122,9 @@ const dict: Dict = {
     Volante: 'Steering',
   },
   'pt-PT': {
+    "Mismo punto": "Mesmo ponto",
+    "Fantasma": "Fantasma",
+    "Cómo se coloca en el mapa el coche de referencia": "Como o carro de referência é colocado no mapa",
     "Esta sesión no tiene vueltas con tiempo.": "Esta sessão não tem voltas com tempo.",
     META: 'META',
     'Vel.': 'Vel.',
@@ -235,6 +241,9 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   'pt-BR': {
+    "Mismo punto": "Mesmo ponto",
+    "Fantasma": "Fantasma",
+    "Cómo se coloca en el mapa el coche de referencia": "Como o carro de referência é posicionado no mapa",
     "Esta sesión no tiene vueltas con tiempo.": "Esta sessão não tem voltas com tempo.",
     META: 'CHEGADA',
     'Vel.': 'Vel.',
@@ -351,6 +360,9 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   it: {
+    "Mismo punto": "Stesso punto",
+    "Fantasma": "Fantasma",
+    "Cómo se coloca en el mapa el coche de referencia": "Come viene posizionata sulla mappa l'auto di riferimento",
     "Esta sesión no tiene vueltas con tiempo.": "Questa sessione non ha giri cronometrati.",
     META: 'TRAGUARDO',
     'Vel.': 'Vel.',

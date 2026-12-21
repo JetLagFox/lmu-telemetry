@@ -67,6 +67,12 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
   const [refs, setRefs] = useState<SharedLap[]>([])
   const [dialog, setDialog] = useState(false)
   const [dataOpen, setDataOpen] = useState(false)
+  // comparación en el mapa: los dos coches en el mismo punto de la pista (como las gráficas) o el de referencia como fantasma por tiempo
+  const [align, setAlignState] = useState<'dist' | 'ghost'>(() => (localStorage.getItem('lmu.align') === 'ghost' ? 'ghost' : 'dist'))
+  const setAlign = (a: 'dist' | 'ghost') => {
+    setAlignState(a)
+    localStorage.setItem('lmu.align', a)
+  }
   const pendingSeek = useRef<number | null>(null)
 
   useEffect(() => {
@@ -339,8 +345,9 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
     (xv: number) => {
       if (mode === 'lap')
         return traces.map((tr, i) => {
-          // el comparado va donde estaba en el mismo segundo de vuelta (como un fantasma), no a la misma distancia
-          const tMain = traceAt(traces[0], 'Time', xv)
+          // mismo punto: los dos a la misma distancia, como en las gráficas.
+          // fantasma: el comparado va donde estaba en el mismo segundo de vuelta
+          const tMain = align === 'ghost' ? traceAt(traces[0], 'Time', xv) : NaN
           const d = i === 0 || !Number.isFinite(tMain) ? xv : distAtTime(tr, tMain)
           const x = traceAt(tr, 'X', d)
           const y = traceAt(tr, 'Y', d)
@@ -362,7 +369,7 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
         dy = ay - by
       return [{ x: px, y: py, color: TRACE_COLORS[0], heading: dx || dy ? Math.atan2(dy, dx) : undefined }]
     },
-    [mode, traces, session],
+    [mode, traces, session, align],
   )
 
   const offPoints = useMemo(() => {
@@ -591,6 +598,14 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
               <span className="swatch dashed" style={{ color: tr.color }} />
               <span className="ellipsis">{tr.label.split(" · ")[0]}</span>
               {main && <span className={`mono ${tr.lapTime - main.lapTime > 0 ? 'loss' : 'gain'}`}>{fmtDelta(tr.lapTime - main.lapTime)}</span>}
+              <span className="align-switch" title={t('Cómo se coloca en el mapa el coche de referencia')}>
+                <button className={align === 'dist' ? 'on' : ''} onClick={() => setAlign('dist')}>
+                  {t('Mismo punto')}
+                </button>
+                <button className={align === 'ghost' ? 'on' : ''} onClick={() => setAlign('ghost')}>
+                  {t('Fantasma')}
+                </button>
+              </span>
               <button title={t('Quitar')} onClick={() => setCompare((c) => c.filter((_, j) => j !== i))}>
                 <Icon name="close" size={12} />
               </button>
