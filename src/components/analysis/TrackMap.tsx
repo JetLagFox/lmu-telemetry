@@ -29,7 +29,7 @@ interface Props {
   main: MapMain | null
   others: MapPath[]
   colorMode: ColorMode
-  markersAt: (x: number) => { x: number; y: number; color: string }[]
+  markersAt: (x: number) => CarMarker[]
   onPick?: (index: number) => void
   points?: { x: number; y: number; color: string }[]
   children?: ReactNode
@@ -76,6 +76,95 @@ function boundsOf(X: ArrayLike<number>, Y: ArrayLike<number>, into?: Bounds): Bo
     if (y > b.maxY) b.maxY = y
   }
   return b
+}
+
+export interface CarMarker {
+  x: number
+  y: number
+  color: string
+  /** Rumbo en radianes (coordenadas del circuito, 0 = +X). */
+  heading?: number
+  label?: string
+}
+
+/** Silueta de prototipo vista desde arriba, apuntando a +X, centrada en el origen (largo 1). */
+function carPath(ctx: CanvasRenderingContext2D, L: number) {
+  const W = L * 0.42
+  const x = (f: number) => f * L
+  const y = (f: number) => f * W
+  ctx.beginPath()
+  // morro
+  ctx.moveTo(x(0.5), y(-0.18))
+  ctx.quadraticCurveTo(x(0.54), y(0), x(0.5), y(0.18))
+  // pontones derechos
+  ctx.lineTo(x(0.36), y(0.3))
+  ctx.lineTo(x(0.2), y(0.5))
+  ctx.lineTo(x(-0.32), y(0.5))
+  ctx.lineTo(x(-0.44), y(0.4))
+  // alerón trasero
+  ctx.lineTo(x(-0.44), y(0.46))
+  ctx.lineTo(x(-0.52), y(0.46))
+  ctx.lineTo(x(-0.52), y(-0.46))
+  ctx.lineTo(x(-0.44), y(-0.46))
+  ctx.lineTo(x(-0.44), y(-0.4))
+  // pontones izquierdos
+  ctx.lineTo(x(-0.32), y(-0.5))
+  ctx.lineTo(x(0.2), y(-0.5))
+  ctx.lineTo(x(0.36), y(-0.3))
+  ctx.closePath()
+}
+
+function drawCar(ctx: CanvasRenderingContext2D, cx: number, cy: number, angle: number, L: number, color: string, main: boolean) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  // halo para que se vea sobre cualquier color de trazada
+  ctx.beginPath()
+  ctx.arc(0, 0, L * 0.62, 0, Math.PI * 2)
+  ctx.fillStyle = color + (main ? '33' : '22')
+  ctx.fill()
+  ctx.rotate(angle)
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'
+  ctx.shadowBlur = 8
+  carPath(ctx, L)
+  ctx.fillStyle = color
+  ctx.globalAlpha = main ? 1 : 0.88
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.globalAlpha = 1
+  ctx.lineWidth = main ? 2 : 1.5
+  ctx.strokeStyle = main ? '#fff' : 'rgba(255,255,255,0.75)'
+  ctx.stroke()
+  // cabina
+  ctx.beginPath()
+  ctx.ellipse(L * 0.02, 0, L * 0.15, L * 0.09, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(5,10,40,0.85)'
+  ctx.fill()
+  // franja central
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'
+  ctx.fillRect(L * 0.2, -L * 0.018, L * 0.28, L * 0.036)
+  ctx.restore()
+}
+
+function drawTag(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, main: boolean, below: boolean) {
+  ctx.save()
+  ctx.font = `${main ? 700 : 600} 11px Inter, sans-serif`
+  const w = ctx.measureText(text).width + 14
+  const h = 19
+  const ty = below ? y + 6 : y - 6 - h
+  ctx.beginPath()
+  ctx.roundRect(x - w / 2, ty, w, h, 6)
+  ctx.fillStyle = main ? color : 'rgba(6,10,40,0.92)'
+  ctx.fill()
+  if (!main) {
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = color
+    ctx.stroke()
+  }
+  ctx.fillStyle = main ? '#fff' : color
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, x, ty + h / 2 + 0.5)
+  ctx.restore()
 }
 
 export default function TrackMap({ background, outline, main, others, colorMode, markersAt, onPick, points, children, extraControls, inset }: Props) {
@@ -336,21 +425,25 @@ export default function TrackMap({ background, outline, main, others, colorMode,
     const xc = cursor.get().x
     if (xc != null) {
       const ms = markersAt(xc)
+      const L = Math.max(40, Math.min(5.5 * s, 64))
+      const pts = ms.map((mk) => (Number.isFinite(mk.x) && Number.isFinite(mk.y) ? { sx: px(mk.x), sy: py(mk.y) } : null))
+      // el comparado se dibuja debajo; tu coche siempre encima
       for (let i = ms.length - 1; i >= 0; i--) {
         const mk = ms[i]
-        if (!Number.isFinite(mk.x) || !Number.isFinite(mk.y)) continue
-        const r = i === 0 ? Math.max(7, Math.min(s * 2.2, 14)) : Math.max(5, Math.min(s * 1.8, 11))
-        ctx.beginPath()
-        ctx.arc(px(mk.x), py(mk.y), r + 5, 0, Math.PI * 2)
-        ctx.fillStyle = mk.color + '40'
-        ctx.fill()
-        ctx.beginPath()
-        ctx.arc(px(mk.x), py(mk.y), r, 0, Math.PI * 2)
-        ctx.fillStyle = mk.color
-        ctx.fill()
-        ctx.lineWidth = 2
-        ctx.strokeStyle = '#fff'
-        ctx.stroke()
+        const p = pts[i]
+        if (!p) continue
+        const ang = mk.heading != null ? -mk.heading : 0
+        drawCar(ctx, p.sx, p.sy, ang, i === 0 ? L : L * 0.86, mk.color, i === 0)
+      }
+      if (ms.length > 1) {
+        const p0 = pts[0]
+        for (let i = ms.length - 1; i >= 0; i--) {
+          const p = pts[i]
+          if (!p || !ms[i].label) continue
+          // si están cerca, tu etiqueta arriba y la del comparado abajo
+          const near = p0 && i > 0 && Math.hypot(p.sx - p0.sx, p.sy - p0.sy) < 60
+          drawTag(ctx, p.sx, p.sy + (near ? L * 0.55 : -L * 0.55), ms[i].label!, ms[i].color, i === 0, !!near)
+        }
       }
     }
     drawMini()

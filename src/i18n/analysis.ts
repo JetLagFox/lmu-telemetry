@@ -3,6 +3,7 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    'Tú': 'You',
     'V{n}': 'L{n}',
     'Vuelta {n}': 'Lap {n}',
     'Delta vs {lap}': 'Delta vs {lap}',
@@ -103,6 +104,7 @@ const dict: Dict = {
     Volante: 'Steering',
   },
   'pt-PT': {
+    'Tú': 'Tu',
     'V{n}': 'V{n}',
     'Vuelta {n}': 'Volta {n}',
     'Delta vs {lap}': 'Delta vs {lap}',
@@ -203,6 +205,7 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   'pt-BR': {
+    'Tú': 'Você',
     'V{n}': 'V{n}',
     'Vuelta {n}': 'Volta {n}',
     'Delta vs {lap}': 'Delta vs {lap}',
@@ -303,6 +306,7 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   it: {
+    'Tú': 'Tu',
     'V{n}': 'G{n}',
     'Vuelta {n}': 'Giro {n}',
     'Delta vs {lap}': 'Delta vs {lap}',

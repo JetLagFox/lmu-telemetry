@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Lap, LapTrace, LoadedSession, SharedLap } from '../../lib/types'
 import { cursor, xRange } from '../../lib/cursor'
 import { channelInfo, displayUnit, DEFAULT_CHARTS, GROUP_ORDER, TRACE_COLORS } from '../../lib/channels'
-import { buildTrackOutline, deltaOnGrid, isDiscrete, isTimedLap, project, sampleChannel, sampleChannelNearest, sampleEvent, seriesAtTimes, traceAt, traceOnGrid } from '../../lib/analysis'
+import { buildTrackOutline, deltaOnGrid, distAtTime, isDiscrete, isTimedLap, project, sampleChannel, sampleChannelNearest, sampleEvent, seriesAtTimes, traceAt, traceOnGrid } from '../../lib/analysis'
 import { lapTrace } from '../../lib/traces'
 import { sharedToTrace } from '../../lib/share'
 import { listRefs } from '../../lib/db'
@@ -304,12 +304,30 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
 
   const markersAt = useCallback(
     (xv: number) => {
-      if (mode === 'lap') return traces.map((tr) => ({ x: traceAt(tr, 'X', xv), y: traceAt(tr, 'Y', xv), color: tr.color }))
+      if (mode === 'lap')
+        return traces.map((tr, i) => {
+          // el comparado va donde estaba en el mismo segundo de vuelta (como un fantasma), no a la misma distancia
+          const tMain = traceAt(traces[0], 'Time', xv)
+          const d = i === 0 || !Number.isFinite(tMain) ? xv : distAtTime(tr, tMain)
+          const x = traceAt(tr, 'X', d)
+          const y = traceAt(tr, 'Y', d)
+          // rumbo: hacia dónde va el coche unos metros más adelante
+          const ax = traceAt(tr, 'X', d + 4) - traceAt(tr, 'X', d - 4)
+          const ay = traceAt(tr, 'Y', d + 4) - traceAt(tr, 'Y', d - 4)
+          const heading = Number.isFinite(ax) && Number.isFinite(ay) && (ax || ay) ? Math.atan2(ay, ax) : undefined
+          const label = i === 0 ? t('Tú') : tr.label.split(' · ')[0]
+          return { x, y, color: tr.color, heading, label }
+        })
       const lat = session.channels['GPS Latitude']
       const lon = session.channels['GPS Longitude']
       if (!lat || !lon) return []
-      const [px, py] = project(sampleChannel(lat, session.t0, xv), sampleChannel(lon, session.t0, xv))
-      return [{ x: px, y: py, color: TRACE_COLORS[0] }]
+      const at = (tt: number) => project(sampleChannel(lat, session.t0, tt), sampleChannel(lon, session.t0, tt))
+      const [px, py] = at(xv)
+      const [ax, ay] = at(xv + 0.3)
+      const [bx, by] = at(xv - 0.3)
+      const dx = ax - bx,
+        dy = ay - by
+      return [{ x: px, y: py, color: TRACE_COLORS[0], heading: dx || dy ? Math.atan2(dy, dx) : undefined }]
     },
     [mode, traces, session],
   )

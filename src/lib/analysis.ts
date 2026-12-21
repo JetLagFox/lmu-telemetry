@@ -395,6 +395,23 @@ export function traceAt(tr: LapTrace, key: string, d: number): number {
   return arr[i] + (arr[i + 1] - arr[i]) * (x - i)
 }
 
+/** Distancia a la que iba una traza en el instante `time` de su vuelta (el tiempo crece con la distancia). */
+export function distAtTime(tr: LapTrace, time: number): number {
+  const T = tr.channels['Time']
+  if (!T || !T.length) return NaN
+  if (time <= T[0]) return tr.dist[0]
+  if (time >= T[T.length - 1]) return tr.dist[0] + (T.length - 1) * tr.step
+  let lo = 0,
+    hi = T.length - 1
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1
+    if (T[m] <= time) lo = m
+    else hi = m
+  }
+  const f = T[hi] > T[lo] ? (time - T[lo]) / (T[hi] - T[lo]) : 0
+  return tr.dist[0] + (lo + f) * tr.step
+}
+
 /** Remuestrea una traza sobre una rejilla de distancia común. */
 export function traceOnGrid(tr: LapTrace, key: string, grid: ArrayLike<number>): Float32Array {
   const out = new Float32Array(grid.length)
