@@ -94,4 +94,4 @@ Only the selected lap is published, resampled every 2 m (~0.5 MB), under the pub
 
 ## Credits
 
-Car brand logos come from [Simple Icons](https://simpleicons.org) (CC0-1.0). All brand names and logos are trademarks of their respective owners; this project is not affiliated with them or with Le Mans Ultimate.
+Car brand logos come from [Simple Icons](https://simpleicons.org) (CC0-1.0) and, for Lexus and Mercedes-Benz, from Wikimedia Commons (public domain). All brand names and logos are trademarks of their respective owners; this project is not affiliated with them or with Le Mans Ultimate.

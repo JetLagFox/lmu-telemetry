@@ -228,8 +228,8 @@ export function BrandBadge({ car, carClass }: { car: string; carClass: string })
     <span className={`brand-badge ${isLight(b.color) ? 'light' : ''}`} style={{ ['--brand' as string]: b.color }}>
       <i>
         {BRAND_LOGOS[b.brand] ? (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={BRAND_LOGOS[b.brand]} />
+          <svg viewBox={BRAND_LOGOS[b.brand].vb ?? '0 0 24 24'} aria-hidden="true">
+            <path d={BRAND_LOGOS[b.brand].d} />
           </svg>
         ) : (
           b.brand.slice(0, 1)
