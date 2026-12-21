@@ -3,6 +3,9 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    'No tienes otras sesiones de {cls} en este circuito.': "You have no other {cls} sessions at this track.",
+    'Categoría:': "Class:",
+    'Los mejores sectores salen en morado; la diferencia es contra tu mejor vuelta de esta sesión.': "Best sectors are shown in purple; the gap is to your best lap in this session.",
     'En curva': 'In corner',
     'Frena': 'Brake',
     'Entrada': 'Entry',
@@ -111,6 +114,9 @@ const dict: Dict = {
     Volante: 'Steering',
   },
   'pt-PT': {
+    'No tienes otras sesiones de {cls} en este circuito.': "Não tens outras sessões de {cls} neste circuito.",
+    'Categoría:': "Categoria:",
+    'Los mejores sectores salen en morado; la diferencia es contra tu mejor vuelta de esta sesión.': "Os melhores setores aparecem a roxo; a diferença é para a tua melhor volta desta sessão.",
     'En curva': 'Em curva',
     'Frena': 'Trava',
     'Entrada': 'Entrada',
@@ -219,6 +225,9 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   'pt-BR': {
+    'No tienes otras sesiones de {cls} en este circuito.': "Você não tem outras sessões de {cls} neste circuito.",
+    'Categoría:': "Categoria:",
+    'Los mejores sectores salen en morado; la diferencia es contra tu mejor vuelta de esta sesión.': "Os melhores setores aparecem em roxo; a diferença é para a sua melhor volta desta sessão.",
     'En curva': 'Na curva',
     'Frena': 'Freia',
     'Entrada': 'Entrada',
@@ -327,6 +336,9 @@ const dict: Dict = {
     Volante: 'Volante',
   },
   it: {
+    'No tienes otras sesiones de {cls} en este circuito.': "Non hai altre sessioni {cls} su questo circuito.",
+    'Categoría:': "Categoria:",
+    'Los mejores sectores salen en morado; la diferencia es contra tu mejor vuelta de esta sesión.': "I settori migliori sono in viola; il distacco è dal tuo giro migliore di questa sessione.",
     'En curva': 'In curva',
     'Frena': 'Frena',
     'Entrada': 'Ingresso',

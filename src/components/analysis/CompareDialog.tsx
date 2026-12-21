@@ -6,6 +6,8 @@ import { fmtDate, fmtLap, sessionTypeLabel } from '../../lib/format'
 import { decodeSharedLap } from '../../lib/share'
 import { communityEnabled, downloadCommunityLap, listCommunityLaps, type CommunityLap } from '../../lib/community'
 import { t } from '../../lib/i18n'
+import { carBrand, entryName } from '../../lib/brands'
+import LapRows from './LapRows'
 
 export type CompareItem = { key: string; kind: 'lap'; sessionId: string; lapIndex: number } | { key: string; kind: 'ref'; refId: string }
 
@@ -33,7 +35,13 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
   }, [onClose])
 
   useEffect(() => {
-    listSessions().then((all) => setOthers(all.filter((s) => s.id !== session.id && sameTrack(s.meta.track, s.meta.layout))))
+    listSessions().then((all) =>
+      setOthers(
+        all
+          .filter((s) => s.id !== session.id && sameTrack(s.meta.track, s.meta.layout) && s.meta.carClass === session.meta.carClass)
+          .sort((a, b) => b.meta.recordingTime.localeCompare(a.meta.recordingTime)),
+      ),
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.id])
 
@@ -45,6 +53,11 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
   }, [tab, community, session.meta.track, session.meta.layout])
 
   const has = (key: string) => existing.some((e) => e.key === key)
+  // los mejores sectores de todas las vueltas listadas (y de esta sesión) salen en morado;
+  // la diferencia se mide contra tu mejor vuelta en esta sesión
+  const timed = [...others, session].flatMap((s) => s.laps.filter(isTimedLap))
+  const bestSectors = [0, 1, 2].map((k) => Math.min(...timed.map((l) => l.sectors?.[k] ?? Infinity)))
+  const refTime = session.bestLapIndex != null ? session.laps[session.bestLapIndex]?.time : undefined
   const trackRefs = refs.filter((r) => sameTrack(r.track, r.layout))
   const otherRefs = refs.filter((r) => !sameTrack(r.track, r.layout))
 
@@ -58,7 +71,7 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
           </button>
         </div>
         <p className="dim small" style={{ margin: '0 20px 12px' }}>
-          {t('Circuito:')} <b>{session.meta.layout || session.meta.track}</b>. {t('Solo se pueden comparar vueltas del mismo trazado.')}
+          {t('Circuito:')} <b>{session.meta.layout || session.meta.track}</b> · {t('Categoría:')} <b>{session.meta.carClass}</b>. {t('Los mejores sectores salen en morado; la diferencia es contra tu mejor vuelta de esta sesión.')}
         </p>
         <div className="tabs small-tabs">
           <button className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
@@ -75,34 +88,25 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
           {err && <div className="result ko">{err}</div>}
           {tab === 'mine' && (
             <>
-              {others.length === 0 && <p className="dim">{t('No tienes otras sesiones en este circuito.')}</p>}
-              {others.map((s) => (
-                <div key={s.id} className="cmp-session">
-                  <div className="cmp-session-head">
-                    <span className="tag red">{sessionTypeLabel(s.meta.sessionType)}</span>
-                    <b>{s.meta.car || s.meta.carClass}</b>
-                    <span className="faint small">{fmtDate(s.meta.recordingTime)}</span>
+              {others.length === 0 && <p className="dim">{t('No tienes otras sesiones de {cls} en este circuito.', { cls: session.meta.carClass })}</p>}
+              {others.map((s) => {
+                const laps = s.laps.filter((l) => l.complete && !l.firstLap)
+                if (!laps.length) return null
+                return (
+                  <div key={s.id} className="cmp-session">
+                    <SessionHead s={s} />
+                    <LapRows
+                      laps={laps}
+                      bestIndex={s.bestLapIndex}
+                      bestTime={refTime}
+                      bestSectors={bestSectors}
+                      bestLabel={false}
+                      isOn={(l) => has(`lap:${s.id}:${l.index}`)}
+                      onPick={(l) => onAdd({ key: `lap:${s.id}:${l.index}`, kind: 'lap', sessionId: s.id, lapIndex: l.index })}
+                    />
                   </div>
-                  <div className="lap-chips">
-                    {s.laps
-                      .filter(isTimedLap)
-                      .sort((a, b) => a.time - b.time)
-                      .map((l) => {
-                        const key = `lap:${s.id}:${l.index}`
-                        return (
-                          <button
-                            key={l.index}
-                            className={`lap-chip mono ${l.index === s.bestLapIndex ? 'best' : ''}`}
-                            disabled={has(key)}
-                            onClick={() => onAdd({ key, kind: 'lap', sessionId: s.id, lapIndex: l.index })}
-                          >
-                            {t('V{n}', { n: l.number })} {fmtLap(l.time)}
-                          </button>
-                        )
-                      })}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </>
           )}
           {tab === 'files' && (
@@ -201,6 +205,38 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+const TYPE_CLASS: Record<string, string> = { Race: 'race', Qualifying: 'quali', Practice: 'practice', Warmup: 'practice', 'Test Day': 'practice' }
+
+export function BrandBadge({ car, carClass }: { car: string; carClass: string }) {
+  const b = carBrand(car, carClass)
+  if (!b) return null
+  return (
+    <span className="brand-badge" style={{ ['--brand' as string]: b.color }}>
+      <i>{b.brand.slice(0, 1)}</i>
+      {b.brand}
+    </span>
+  )
+}
+
+function SessionHead({ s }: { s: SessionSummary }) {
+  const b = carBrand(s.meta.car, s.meta.carClass)
+  const best = s.bestLapIndex != null ? s.laps[s.bestLapIndex] : null
+  return (
+    <div className="cmp-session-head">
+      <span className={`type-tag ${TYPE_CLASS[s.meta.sessionType] ?? ''}`}>{sessionTypeLabel(s.meta.sessionType)}</span>
+      <BrandBadge car={s.meta.car} carClass={s.meta.carClass} />
+      <span className="cmp-car">
+        {b?.model && <b>{b.model}</b>}
+        <span className="faint">{entryName(s.meta.car) || s.meta.carClass}</span>
+      </span>
+      <span className="cmp-meta">
+        <span className="faint small">{fmtDate(s.meta.recordingTime)}</span>
+        {best && <span className="mono pb-time">{fmtLap(best.time)}</span>}
+      </span>
     </div>
   )
 }

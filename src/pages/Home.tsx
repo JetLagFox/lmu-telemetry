@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { BrandBadge } from '../components/analysis/CompareDialog'
+import { carBrand, entryName } from '../lib/brands'
 import { isDesktop, syncStore } from '../lib/desktop'
 import { deleteSession, listSessions, saveRef, storageEstimate } from '../lib/db'
 import { importFiles, type ImportResult } from '../lib/importer'
@@ -233,7 +235,10 @@ export default function Home() {
                         ×
                       </button>
                     </div>
-                    <div className="sc-car">{s.meta.car || t('Coche desconocido')}</div>
+                    <div className="sc-car" title={entryName(s.meta.car)}>
+                      <BrandBadge car={s.meta.car} carClass={s.meta.carClass} />
+                      <span>{carBrand(s.meta.car, s.meta.carClass)?.model || entryName(s.meta.car) || t('Coche desconocido')}</span>
+                    </div>
                     <div className="sc-best">
                       <span className="faint small">{t('Mejor vuelta')}</span>
                       <span className="mono big">{fmtLap(best?.time)}</span>

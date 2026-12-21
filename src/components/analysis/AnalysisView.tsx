@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Lap, LapTrace, LoadedSession, SharedLap } from '../../lib/types'
+import type { LapTrace, LoadedSession, SharedLap } from '../../lib/types'
 import { cursor, xRange } from '../../lib/cursor'
 import { channelInfo, displayUnit, DEFAULT_CHARTS, GROUP_ORDER, TRACE_COLORS } from '../../lib/channels'
 import { crossLineAt, detectCorners, outsideEdgeAt } from '../../lib/corners'
@@ -8,7 +8,7 @@ import { lapTrace } from '../../lib/traces'
 import { sharedToTrace } from '../../lib/share'
 import { listRefs } from '../../lib/db'
 import { loadSession } from '../../pages/SessionPage'
-import { fmtClock, fmtDate, fmtDelta, fmtLap, fmtSector, sessionTypeLabel } from '../../lib/format'
+import { fmtClock, fmtDate, fmtDelta, fmtLap, sessionTypeLabel } from '../../lib/format'
 import { navigate } from '../../App'
 import LapScrubber from './LapScrubber'
 import TrackMap, { type ColorMode, type MapCorner, type MapMain } from './TrackMap'
@@ -19,6 +19,8 @@ import Player from './Player'
 import CompareDialog, { type CompareItem } from './CompareDialog'
 import ShareLapButtons from './ShareLapButtons'
 import Hud from './Hud'
+import LapRows from './LapRows'
+import { carBrand } from '../../lib/brands'
 import Popover from '../ui/Popover'
 import LangPicker from '../LangPicker'
 import Icon from '../ui/Icon'
@@ -451,6 +453,7 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
 
   const mainLapObj = session.laps[mainLap]
   const m = session.meta
+  const brand = carBrand(m.car, m.carClass)
   const panelTraces = mode === 'lap' ? traces.map((t) => ({ label: t.label, color: t.color })) : [{ label: t('Sesión'), color: '#fff' }]
   const colorModes = [
     ['inputs', t('Pedales')],
@@ -532,7 +535,8 @@ export default function AnalysisView({ session, initialLap }: { session: LoadedS
             <h1>{m.layout || m.track}</h1>
             <span>
               {sessionTypeLabel(m.sessionType)}
-              {m.carClass && <> · {m.carClass}</>} · {fmtDate(m.recordingTime)}
+              {m.carClass && <> · {m.carClass}</>}
+              {brand && <> · <b style={{ color: brand.color }}>{brand.brand}</b> {brand.model}</>} · {fmtDate(m.recordingTime)}
             </span>
           </div>
           <Popover
@@ -783,61 +787,6 @@ function railLabel(k: string, label: string) {
 /** Etiqueta del rail: algunas traducciones ocupan 8 letras; se compactan para no desbordar el botón. */
 function RailText({ text }: { text: string }) {
   return <span style={text.length > 7 ? { fontSize: 8.5, letterSpacing: 0 } : undefined}>{text}</span>
-}
-
-function LapRows({
-  laps,
-  bestIndex,
-  bestTime,
-  bestSectors,
-  isOn,
-  onPick,
-}: {
-  laps: Lap[]
-  bestIndex: number | null
-  bestTime?: number
-  bestSectors: number[]
-  isOn: (l: Lap) => boolean
-  onPick: (l: Lap) => void
-}) {
-  return (
-    <div className="laps-scroll">
-      <div className="lap-row head">
-        <span>{t('Vuelta')}</span>
-        <span>{t('Tiempo')}</span>
-        <span>S1</span>
-        <span>S2</span>
-        <span>S3</span>
-        <span>{t('Dif.')}</span>
-        <span />
-        <span />
-      </div>
-      {laps.map((l) => {
-        const isBest = l.index === bestIndex
-        return (
-          <button key={l.index} title={l.pitIn ? t('Entrada a boxes') : l.pitOut ? t('Salida de boxes') : undefined} className={`lap-row ${isOn(l) ? 'sel' : ''} ${!isTimedLap(l) ? 'untimed' : ''}`} onClick={() => onPick(l)}>
-            <span className="lr-num mono">{t('V{n}', { n: l.number })}</span>
-            <span className={`lr-time mono ${isBest ? 'pb' : ''}`}>{fmtLap(l.time)}</span>
-            {[0, 1, 2].map((k) => {
-              const sv = l.sectors?.[k]
-              return (
-                <span key={k} className={`lr-sec mono ${sv != null && isTimedLap(l) && Math.abs(sv - bestSectors[k]) < 0.0005 ? 'pb' : ''}`}>
-                  {sv != null && l.complete ? fmtSector(sv) : '–'}
-                </span>
-              )
-            })}
-            <span className="lr-delta mono">{isBest ? t('mejor') : bestTime != null && isTimedLap(l) ? fmtDelta(l.time - bestTime, 2) : ''}</span>
-            <span className="lr-flags">
-              {(l.pitIn || l.pitOut) && <i className="flag pit" title={l.pitIn ? t('Entrada a boxes') : t('Salida de boxes')} />}
-              {l.offTracks > 0 && <i className="flag off" title={t('{n} salida(s) de pista', { n: l.offTracks })} />}
-              {!l.complete && <i className="flag partial" title={t('Vuelta parcial')} />}
-            </span>
-            <span className="lr-check">{isOn(l) && <Icon name="check" size={14} />}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 function MapLegend({ mode }: { mode: ColorMode }) {
