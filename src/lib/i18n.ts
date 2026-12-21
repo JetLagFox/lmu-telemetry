@@ -20,18 +20,10 @@ const DICTS: Record<Lang, Record<string, string>> = { es: {}, en: merge('en'), '
 
 const KEY = 'lmu.lang'
 
+/** Inglés por defecto; el usuario elige otro idioma en el selector y se recuerda. */
 function detect(): Lang {
   const saved = localStorage.getItem(KEY) as Lang | null
-  if (saved && saved in DICTS) return saved
-  for (const l of navigator.languages ?? [navigator.language]) {
-    const n = l.toLowerCase()
-    if (n === 'pt-br') return 'pt-BR'
-    if (n.startsWith('pt')) return 'pt-PT'
-    if (n.startsWith('it')) return 'it'
-    if (n.startsWith('es')) return 'es'
-    if (n.startsWith('en')) return 'en'
-  }
-  return 'en'
+  return saved && saved in DICTS ? saved : 'en'
 }
 
 let lang: Lang = detect()

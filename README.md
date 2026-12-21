@@ -1,76 +1,93 @@
 # LMU Telemetry
 
-Plataforma **gratuita** para analizar la telemetría de **Le Mans Ultimate**: trazada, frenadas, aceleración, volante, RPM, marchas, neumáticos, frenos, suspensión, energía… punto a punto, y comparación de vueltas propias o de otros pilotos.
+A **free** telemetry analyzer for **Le Mans Ultimate**: racing line, braking, throttle, steering, RPM, gears, tyres, brakes, suspension, energy… point by point, plus lap comparison against your own laps or other drivers'.
 
-> Proyecto de la comunidad, no afiliado a Motorsport Games, Studio 397, ACO ni FIA WEC.
+> Community project, not affiliated with Motorsport Games, Studio 397, the ACO or the FIA WEC.
 
-## App de Windows (recomendada)
+![Player view: track map with the real racing line and synchronized telemetry](docs/screenshots/player.png)
 
-1. Ve a **Releases** en este repositorio y descarga el último `LMU-Telemetry-Setup-x.y.z.exe` (instalador) o `LMU-Telemetry-x.y.z-portable.exe` (sin instalar).
-2. Ábrelo. Lo primero que pide son las carpetas del juego; si Le Mans Ultimate está en la ruta de Steam habitual las detecta solo:
+<table>
+  <tr>
+    <td><img src="docs/screenshots/laps.png" alt="Lap selector with sectors and ideal lap" /></td>
+    <td><img src="docs/screenshots/records.png" alt="Personal bests by track and class" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Every lap with S1 / S2 / S3, best sectors and ideal lap</sub></td>
+    <td align="center"><sub>Personal bests by track and car class</sub></td>
+  </tr>
+</table>
+
+## Windows app (recommended)
+
+1. Go to **Releases** and download the latest `LMU-Telemetry-Setup-x.y.z.exe` (installer) or `LMU-Telemetry-x.y.z-portable.exe` (no install needed).
+2. Open it. The first thing it asks for is the game folders. If Le Mans Ultimate is in the usual Steam location, it finds them on its own:
    - `…\Le Mans Ultimate\UserData\Telemetry`
    - `…\Le Mans Ultimate\UserData\Log`
-3. Listo. La app vigila esas carpetas y **cada sesión nueva aparece sola** en cuanto el juego termina de escribirla. No hay que subir nada.
+3. That's it. The app watches those folders and **every new session shows up automatically** as soon as the game finishes writing it. Nothing to upload.
 
-Todo se lee de tu PC: no hay servidor ni base de datos en la nube. Solo se guarda una caché local (IndexedDB) para abrir las sesiones al instante. Las carpetas se pueden cambiar en *Carpetas*.
+Everything is read from your PC: there is no server and no cloud database. Only a local cache (IndexedDB) is kept so sessions open instantly. You can change the folders at any time under *Folders*.
 
-Idiomas: español, English, português (Portugal), português (Brasil) e italiano.
+The executable is not code-signed, so the first time Windows may show "Windows protected your PC": click *More info → Run anyway*.
 
-## Qué ficheros usa
+Languages: English (default), Español, Português (Portugal), Português (Brasil) and Italiano.
 
-| Carpeta del juego | Fichero | Qué aporta |
+## Features
+
+- **Automatic import** (desktop app) or drag & drop of `.duckdb` / `.txt` / `.lmulap` files (web). Files are processed locally with DuckDB-WASM and never leave your computer.
+- **Player view**: full-screen track map with your real racing line, a camera that follows the car, and synchronized telemetry charts (speed, throttle, brake, steering, gear, RPM and any other channel). Scroll to zoom the charts like a video-editing timeline; click or drag to move the playhead.
+- **Laps and sectors**: automatic lap and sector detection, pit in/out, ideal lap, best sectors highlighted, consistency, top speed, fuel and tyre wear per lap, track-limit excursions (≥3 wheels on grass, dirt or gravel).
+- **Personal bests**: best lap, sectors and ideal lap for every track and car class (Hypercar, LMP2, GTE, GT3…), across all your sessions.
+- **Full session** (time axis): timeline with every lap, pit stops, off-tracks and log events; playback from 0.25× to 30× (space bar).
+- **Data at any point**: HUD (speed, gear, RPM, pedals, steering, G-G) and the value of **every** channel at the playhead, with all four wheels in a grid and search.
+- **Comparison**: against other laps from the same session, your other sessions on the same layout, or `.lmulap` files shared by other drivers. Time delta by distance.
+- **Car setup** and **log events** (contacts, penalties, damage, game version).
+
+## Files it uses
+
+| Game folder | File | What it provides |
 |---|---|---|
-| `UserData\Telemetry` | `<Circuito>_<Sesión>_<fecha>.duckdb` | Toda la telemetría (≈66 canales de 1 a 100 Hz + ≈40 eventos: vuelta, sector, marcha, ABS, boxes…), metadatos y setup del coche |
-| `UserData\Log` | `trace_YYYY_MM_DD_HH_MM_SS-xx.txt` | Opcional: versión del juego, contactos, penalizaciones, daños, mejores sectores y cambios de sesión. Se asocia automáticamente a la sesión por fecha/hora |
+| `UserData\Telemetry` | `<Track>_<Session>_<date>.duckdb` | All telemetry (~66 channels at 1–100 Hz + ~40 event series: lap, sector, gear, ABS, pits…), metadata and car setup |
+| `UserData\Log` | `trace_YYYY_MM_DD_HH_MM_SS-xx.txt` | Optional: game version, contacts, penalties, damage, best sectors and session changes. Matched to its session automatically by date/time |
 
-Formato `.duckdb` de LMU: cada canal es una tabla `value` (o `value1..4` para las 4 ruedas DI/DD/TI/TD) muestreada a la frecuencia de `channelsList`, empezando en el primer valor de `GPS Time`. Los eventos son tablas `(ts, value)`.
+Enable telemetry in the game first (Settings → Telemetry).
 
-## Funciones
+LMU `.duckdb` format: each channel is a `value` table (or `value1..4` for the four wheels FL/FR/RL/RR), sampled at the rate listed in `channelsList`, starting at the first `GPS Time` value. Events are `(ts, value)` tables.
 
-- **Subida por arrastre** de uno o varios `.duckdb` / `.txt` / `.lmulap`. Se procesan **en el navegador** con DuckDB-WASM: los ficheros nunca salen del equipo y se guardan en IndexedDB.
-- **Vueltas**: detección automática de vueltas, sectores, entrada/salida de boxes, vuelta ideal, media, consistencia, velocidad máxima, combustible y desgaste por vuelta, salidas de pista (≥3 ruedas en hierba/tierra/grava).
-- **Análisis por vuelta** (eje = distancia): mapa con la trazada coloreada por pedales / velocidad / marcha / delta, gráficas sincronizadas (velocidad, acelerador, freno, volante, marcha, RPM y cualquier otro canal), zoom compartido, marcas de sector.
-- **Sesión completa** (eje = tiempo): línea de tiempo con todas las vueltas, boxes, salidas de pista y eventos del log; reproducción a 0,25×–30× (barra espaciadora).
-- **Panel de datos en el punto**: HUD (velocidad, marcha, RPM, pedales, volante, G-G) y el valor de **todos** los canales en el instante del cursor, con las 4 ruedas en rejilla y búsqueda.
-- **Comparación**: con otras vueltas de la sesión, de otras sesiones tuyas del mismo trazado, de ficheros `.lmulap` que te pasen otros pilotos o de la comunidad. Delta de tiempo por distancia.
-- **Setup** del coche y **eventos del log**.
-
-## Desarrollo
+## Development
 
 ```bash
 npm install
 npm run dev
 ```
 
-En desarrollo, si copias tus ficheros a `public/__samples/` (ignorado por git), aparece un botón para cargarlos de golpe.
+In development, if you copy your own files into `public/__samples/` (git-ignored, and stripped from every build), a button appears to load them all at once.
 
-## App de escritorio (Electron)
-
-```bash
-npm run desktop       # compila y abre la app
-npm run desktop:dev   # usa el servidor de desarrollo (npm run dev en otra terminal)
-npm run dist:win      # genera release/*.exe (instalador y portable)
-```
-
-Al crear una etiqueta `v*` (`git tag v0.1.0 && git push --tags`), el workflow `.github/workflows/release.yml` compila el `.exe` en Windows y lo adjunta a una Release de GitHub.
-
-## Versión web (opcional)
+## Desktop app (Electron)
 
 ```bash
-npm run build   # genera dist/
+npm run desktop       # build and open the app
+npm run desktop:dev   # use the dev server (run npm run dev in another terminal)
+npm run dist:win      # build release/*.exe (installer and portable; needs Windows or an x86 toolchain)
 ```
 
-`dist/` es un sitio estático (rutas con `#`, base relativa). Sirve en GitHub Pages, Netlify o Vercel (planes gratuitos).
-Nota: el motor DuckDB-WASM pesa ~36 MB por fichero; Cloudflare Pages limita a 25 MB por fichero, así que ahí no cabe tal cual.
+Pushing a `v*` tag (`git tag v0.2.0 && git push origin v0.2.0`) triggers `.github/workflows/release.yml`, which builds the `.exe` files on Windows and attaches them to a GitHub Release.
 
-## Comunidad (opcional, desactivada por defecto)
+## Web version (optional)
 
-Sin configurar nada, la app funciona 100 % en local y las vueltas se comparten con ficheros `.lmulap` (botón *Exportar vuelta*).
-Para activar el ranking/comparación online:
+```bash
+npm run build   # outputs dist/
+```
 
-1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
-2. En *Authentication → Sign In / Providers* activa **Anonymous sign-ins**.
-3. Ejecuta [`supabase/schema.sql`](supabase/schema.sql) en el *SQL Editor* (tabla `laps`, bucket `laps` y políticas RLS: lectura pública, cada usuario solo publica/borra lo suyo).
-4. Copia `.env.example` a `.env` con la URL y la *anon key* del proyecto y vuelve a compilar.
+`dist/` is a static site (hash routing, relative base) that runs on GitHub Pages, Netlify or Vercel free tiers. The `Web` workflow publishes it to GitHub Pages on demand (Actions → Web → Run workflow).
+Note: the DuckDB-WASM engine is a ~36 MB file; Cloudflare Pages caps files at 25 MB, so it won't fit there as is.
 
-Solo se publica la vuelta elegida, remuestreada cada 2 m (~0,5 MB), con el nombre público que elija el piloto. Los logs y ficheros completos nunca se suben.
+## Community (optional, off by default)
+
+Out of the box the app is 100% local, and laps are shared as `.lmulap` files (*Export lap* button). To enable an online lap exchange:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Under *Authentication → Sign In / Providers*, enable **Anonymous sign-ins**.
+3. Run [`supabase/schema.sql`](supabase/schema.sql) in the *SQL Editor* (`laps` table, `laps` bucket and RLS policies: public read, each user can only publish/delete their own).
+4. Copy `.env.example` to `.env` with the project URL and *anon key*, and rebuild.
+
+Only the selected lap is published, resampled every 2 m (~0.5 MB), under the public name the driver chooses. Logs and full files are never uploaded.

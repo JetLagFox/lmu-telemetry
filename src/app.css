@@ -2508,3 +2508,7 @@ a.rec-row:hover .rec-go {
 .lang-item.on .lang-code {
   color: var(--red);
 }
+.rec-sec.pb {
+  color: var(--purple);
+  font-weight: 700;
+}
