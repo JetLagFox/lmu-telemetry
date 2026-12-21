@@ -310,6 +310,7 @@ table.grid tr.clickable:hover td {
 table.grid tr.sel td {
   background: rgba(255, 29, 67, 0.14);
 }
+table.grid th.num,
 .num {
   text-align: right;
   font-family: var(--font-mono);

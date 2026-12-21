@@ -5,6 +5,7 @@ import { fmtDelta, fmtLap, fmtSector } from '../lib/format'
 import { navigate } from '../App'
 import { t } from '../lib/i18n'
 
+/** Tiempos de la sesión: todas las vueltas con sectores. Desde cada vuelta se entra a su telemetría. */
 export default function LapsTab({ session }: { session: LoadedSession }) {
   const best = session.bestLapIndex != null ? session.laps[session.bestLapIndex] : null
   const bestSectors = useMemo(() => {
@@ -13,7 +14,7 @@ export default function LapsTab({ session }: { session: LoadedSession }) {
     return b
   }, [session])
   const theoretical = bestSectors.every(Number.isFinite) ? bestSectors[0] + bestSectors[1] + bestSectors[2] : null
-  // Media y consistencia con vueltas representativas (≤ 107 % de la mejor)
+  // media y consistencia con vueltas representativas (≤ 107 % de la mejor)
   const timed = session.laps.filter((l) => isTimedLap(l) && (!best || l.time <= best.time * 1.07))
   const avg = timed.length ? timed.reduce((a, l) => a + l.time, 0) / timed.length : null
   const std = timed.length > 1 && avg ? Math.sqrt(timed.reduce((a, l) => a + (l.time - avg) ** 2, 0) / (timed.length - 1)) : null
@@ -26,72 +27,77 @@ export default function LapsTab({ session }: { session: LoadedSession }) {
 
   return (
     <div className="laps-tab">
-      <div className="stat-row">
-        <Stat label={t('Mejor vuelta')} value={fmtLap(best?.time)} cls="pb" />
-        <Stat label={t('Vuelta ideal (mejores sectores)')} value={fmtLap(theoretical)} />
-        <Stat label={t('Media (≤107 % de la mejor)')} value={fmtLap(avg)} />
-        <Stat label={t('Consistencia (σ)')} value={std ? `${std.toFixed(3)} s` : '–'} />
-        <Stat label={t('Vueltas cronometradas')} value={String(session.laps.filter(isTimedLap).length)} />
+      <div className="lt-head">
+        <div>
+          <span className="lt-label">{t('Mejor vuelta')}</span>
+          <span className="lt-best mono">{fmtLap(best?.time)}</span>
+        </div>
+        <p className="lt-sum">
+          {t('Ideal')} <b className="mono">{fmtLap(theoretical)}</b>
+          <i />
+          {t('Media')} <b className="mono">{fmtLap(avg)}</b>
+          <i />
+          {t('Consistencia')} <b className="mono">{std ? `±${std.toFixed(3)} s` : '–'}</b>
+        </p>
       </div>
-      <div className="panel">
-        <table className="grid">
-          <thead>
-            <tr>
-              <th>{t('Vuelta')}</th>
-              <th className="num">{t('Tiempo')}</th>
-              <th className="num">{t('Δ mejor')}</th>
-              <th className="num">S1</th>
-              <th className="num">S2</th>
-              <th className="num">S3</th>
-              <th className="num">{t('V. máx')}</th>
-              <th className="num">{t('Combustible')}</th>
-              <th className="num">{t('Desgaste (DI DD TI TD) al final')}</th>
-              <th>{t('Notas')}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {session.laps.map((l) => {
-              const wear = tyreAt(l.end)
-              return (
-                <tr key={l.index} className="clickable" onClick={() => navigate(`/session/${session.id}/analysis/${l.index}`)}>
-                  <td className="mono">{l.number}</td>
-                  <td className={`num ${l.index === session.bestLapIndex ? 'pb' : ''}`}>{fmtLap(l.time)}</td>
-                  <td className="num faint">{best && isTimedLap(l) && l.index !== best.index ? fmtDelta(l.time - best.time) : ''}</td>
-                  {[0, 1, 2].map((i) => (
-                    <td key={i} className={`num ${l.sectors && isTimedLap(l) && Math.abs(l.sectors[i] - bestSectors[i]) < 0.0005 ? 'pb' : ''}`}>
-                      {fmtSector(l.sectors?.[i])}
-                    </td>
-                  ))}
-                  <td className="num">{l.maxSpeed ? `${l.maxSpeed.toFixed(1)} km/h` : '–'}</td>
-                  <td className="num">{l.fuelUsed != null ? `${l.fuelUsed.toFixed(2)} L` : '–'}</td>
-                  <td className="num faint">{wear ? wear.map((w) => w.toFixed(1)).join('  ') : '–'}</td>
-                  <td>
-                    {l.firstLap && <span className="tag">{t('1ª vuelta')}</span>} {l.pitIn && <span className="tag orange">{t('Entrada boxes')}</span>}{' '}
-                    {l.pitOut && <span className="tag orange">{t('Salida boxes')}</span>} {!l.complete && <span className="tag">{t('Incompleta')}</span>}{' '}
-                    {l.offTracks > 0 && <span className="tag yellow">{t('{n} salida(s) de pista', { n: l.offTracks })}</span>}
-                  </td>
-                  <td>
-                    <span className="btn sm ghost">{t('Telemetría')} →</span>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="faint small">
-        {t('Desgaste: % de goma restante. «Salida de pista» = 3 o más ruedas sobre hierba, tierra o grava. Las vueltas con paso por boxes o incompletas no cuentan para mejor vuelta ni media.')}
-      </p>
-    </div>
-  )
-}
 
-function Stat({ label, value, cls }: { label: string; value: string; cls?: string }) {
-  return (
-    <div className="stat card">
-      <span className="faint small">{label}</span>
-      <span className={`mono big ${cls ?? ''}`}>{value}</span>
+      <table className="grid lt-table">
+        <thead>
+          <tr>
+            <th>{t('Vuelta')}</th>
+            <th className="num">{t('Tiempo')}</th>
+            <th className="num">{t('Dif.')}</th>
+            <th className="num">S1</th>
+            <th className="num">S2</th>
+            <th className="num">S3</th>
+            <th className="num">{t('V. máx')}</th>
+            <th className="num">{t('Combustible')}</th>
+            <th className="num" title={t('Desgaste (DI DD TI TD) al final')}>
+              {t('Neumáticos')}
+            </th>
+            <th />
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {session.laps.map((l) => {
+            const wear = tyreAt(l.end)
+            const notes = [
+              l.firstLap && { c: '', txt: t('1ª vuelta') },
+              l.pitIn && { c: 'orange', txt: t('Entrada boxes') },
+              l.pitOut && { c: 'orange', txt: t('Salida boxes') },
+              !l.complete && { c: '', txt: t('Incompleta') },
+              l.offTracks > 0 && { c: 'yellow', txt: t('{n} salida(s) de pista', { n: l.offTracks }) },
+            ].filter(Boolean) as { c: string; txt: string }[]
+            return (
+              <tr key={l.index} className="clickable" onClick={() => navigate(`/session/${session.id}/analysis/${l.index}`)}>
+                <td className="mono faint">{l.number}</td>
+                <td className={`num lt-time ${l.index === session.bestLapIndex ? 'pb' : ''} ${isTimedLap(l) ? '' : 'faint'}`}>{fmtLap(l.time)}</td>
+                <td className="num faint">{best && isTimedLap(l) && l.index !== best.index ? fmtDelta(l.time - best.time) : ''}</td>
+                {[0, 1, 2].map((i) => (
+                  <td key={i} className={`num ${l.sectors && isTimedLap(l) && Math.abs(l.sectors[i] - bestSectors[i]) < 0.0005 ? 'pb' : ''}`}>
+                    {fmtSector(l.sectors?.[i])}
+                  </td>
+                ))}
+                <td className="num dim">{l.maxSpeed ? l.maxSpeed.toFixed(1) : '–'}</td>
+                <td className="num dim">{l.fuelUsed != null ? `${l.fuelUsed.toFixed(2)} L` : '–'}</td>
+                <td className="num faint">{wear ? wear.map((w) => w.toFixed(0)).join(' · ') : '–'}</td>
+                <td className="lt-notes">
+                  {notes.map((n, i) => (
+                    <span key={i} className={`note ${n.c}`}>
+                      {n.txt}
+                    </span>
+                  ))}
+                </td>
+                <td className="lt-go">{t('Telemetría')} →</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="faint small lt-foot">
+        {t('Velocidad máxima en km/h. Neumáticos: % de goma restante al final de la vuelta (DI · DD · TI · TD). Media y consistencia con las vueltas dentro del 107 % de la mejor; las vueltas con paso por boxes o incompletas no cuentan.')}
+      </p>
     </div>
   )
 }

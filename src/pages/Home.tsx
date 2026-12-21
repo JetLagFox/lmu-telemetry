@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BrandBadge, TYPE_CLASS } from '../components/analysis/CompareDialog'
 import { carBrand, entryName } from '../lib/brands'
 import { isDesktop, syncStore } from '../lib/desktop'
@@ -86,6 +86,7 @@ export default function Home() {
   const [fClass, setFClass] = useState('')
   const [fType, setFType] = useState('')
   const [fBrand, setFBrand] = useState('')
+  const [query, setQuery] = useState('')
   const trackOf = (s: SessionSummary) => s.meta.layout || s.meta.track
   const brandOf = (s: SessionSummary) => carBrand(s.meta.car, s.meta.carClass)?.brand ?? ''
   const options = useMemo(() => {
@@ -97,10 +98,29 @@ export default function Home() {
     () =>
       (sessions ?? [])
         .filter((s) => (!fTrack || trackOf(s) === fTrack) && (!fClass || s.meta.carClass === fClass) && (!fType || s.meta.sessionType === fType) && (!fBrand || brandOf(s) === fBrand))
+        .filter((s) => {
+          const q = query.trim().toLowerCase()
+          if (!q) return true
+          const b = carBrand(s.meta.car, s.meta.carClass)
+          return [trackOf(s), s.meta.car, s.meta.carClass, b?.brand, b?.model, sessionTypeLabel(s.meta.sessionType), fmtDate(s.meta.recordingTime)].some((v) => v?.toLowerCase().includes(q))
+        })
         .sort((a, b) => b.meta.recordingTime.localeCompare(a.meta.recordingTime)),
-    [sessions, fTrack, fClass, fType, fBrand],
+    [sessions, fTrack, fClass, fType, fBrand, query],
   )
-  const anyFilter = !!(fTrack || fClass || fType || fBrand)
+  const anyFilter = !!(fTrack || fClass || fType || fBrand || query)
+
+  // carga por páginas al hacer scroll
+  const PAGE = 20
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => setShown(PAGE), [fTrack, fClass, fType, fBrand, query])
+  const more = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = more.current
+    if (!el) return
+    const io = new IntersectionObserver((es) => es[0].isIntersecting && setShown((n) => n + PAGE), { rootMargin: '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [list.length, shown])
 
   return (
     <div className="home">
@@ -224,6 +244,13 @@ export default function Home() {
         {sessions && sessions.length === 0 && <p className="dim">{t('Todavía no has subido ninguna sesión.')}</p>}
         {sessions && sessions.length > 0 && (
           <div className="sess-filters">
+            <label className="sf-search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Buscar circuito, coche…')} spellCheck={false} />
+            </label>
             <FilterSelect label={t('Circuito')} value={fTrack} onChange={setFTrack} options={options.tracks.map((v) => [v, v])} />
             <FilterSelect label={t('Clase')} value={fClass} onChange={setFClass} options={options.classes.map((v) => [v, v])} />
             <FilterSelect label={t('Sesión')} value={fType} onChange={setFType} options={options.types.map((v) => [v, sessionTypeLabel(v)])} />
@@ -236,42 +263,47 @@ export default function Home() {
                   setFClass('')
                   setFType('')
                   setFBrand('')
+                  setQuery('')
                 }}
               >
                 {t('Quitar filtros')}
               </button>
             )}
-            <span className="sf-count faint small">{t('{n} sesiones', { n: list.length })}</span>
+            <span className="sf-count faint small">{list.length === 1 ? t('1 sesión') : t('{n} sesiones', { n: list.length })}</span>
           </div>
         )}
         <div className="sess-list">
-          {list.map((s, i) => {
+          {list.length > 0 && (
+            <div className="sess-row head">
+              <span />
+              <span>{t('Circuito')}</span>
+              <span>{t('Coche')}</span>
+              <span className="r">{t('Mejor vuelta')}</span>
+              <span className="r">{t('Vueltas')}</span>
+              <span className="r">{t('Fecha')}</span>
+              <span />
+            </div>
+          )}
+          {list.slice(0, shown).map((s, i) => {
             const best = s.bestLapIndex != null ? s.laps[s.bestLapIndex] : null
             const b = carBrand(s.meta.car, s.meta.carClass)
             return (
-              <a key={s.id} href={`#/session/${s.id}`} className="sess-row fade-up" style={{ animationDelay: `${Math.min(i, 10) * 0.04}s` }}>
-                <TrackThumb layout={trackOf(s)} sessionId={s.id} size={52} />
+              <a key={s.id} href={`#/session/${s.id}`} className="sess-row fade-up" style={{ animationDelay: `${Math.min(i % PAGE, 10) * 0.03}s` }}>
+                <TrackThumb layout={trackOf(s)} sessionId={s.id} size={44} />
                 <span className="sr-track">
                   <b>{trackOf(s)}</b>
-                  <span className="sr-tags">
-                    <span className={`type-tag ${TYPE_CLASS[s.meta.sessionType] ?? ''}`}>{sessionTypeLabel(s.meta.sessionType)}</span>
-                    <span className="tag">{s.meta.carClass}</span>
-                    {s.log && <span className="tag">log</span>}
-                  </span>
+                  <small>
+                    <span className={`type-txt ${TYPE_CLASS[s.meta.sessionType] ?? ''}`}>{sessionTypeLabel(s.meta.sessionType)}</span>
+                    {s.meta.carClass && <> · {s.meta.carClass}</>}
+                  </small>
                 </span>
                 <span className="sr-car" title={entryName(s.meta.car)}>
                   <BrandBadge car={s.meta.car} carClass={s.meta.carClass} />
-                  <span className="sr-model">
-                    <b>{b?.model || entryName(s.meta.car) || t('Coche desconocido')}</b>
-                    {b?.model && <small className="faint">{entryName(s.meta.car)}</small>}
-                  </span>
+                  <small>{b?.model || entryName(s.meta.car) || t('Coche desconocido')}</small>
                 </span>
-                <span className="sr-best">
-                  <small className="faint">{t('Mejor vuelta')}</small>
-                  <b className="mono">{fmtLap(best?.time)}</b>
-                </span>
-                <span className="sr-laps faint small">{t('{n} vueltas', { n: s.laps.filter((l) => l.complete).length })}</span>
-                <span className="sr-date faint small">{fmtDate(s.meta.recordingTime)}</span>
+                <span className="sr-best mono r">{fmtLap(best?.time)}</span>
+                <span className="sr-laps mono r">{s.laps.filter((l) => l.complete).length}</span>
+                <span className="sr-date r">{fmtDate(s.meta.recordingTime)}</span>
                 <button
                   className="sc-del"
                   title={t('Eliminar sesión')}
@@ -288,7 +320,8 @@ export default function Home() {
               </a>
             )
           })}
-          {anyFilter && list.length === 0 && <p className="dim">{t('Ninguna sesión coincide con los filtros.')}</p>}
+          {shown < list.length && <div ref={more} className="sess-more faint small">{t('Cargando más sesiones…')}</div>}
+          {anyFilter && list.length === 0 && <p className="dim sess-empty">{t('Ninguna sesión coincide con los filtros.')}</p>}
         </div>
       </section>
 
@@ -308,7 +341,6 @@ export default function Home() {
 }
 
 function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
-  if (options.length < 2 && !value) return null
   return (
     <label className={`sf ${value ? 'on' : ''}`}>
       <span>{label}</span>

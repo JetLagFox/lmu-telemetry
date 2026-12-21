@@ -220,28 +220,19 @@ export default function CompareDialog({ session, refs, existing, onRefsChanged, 
 export const TYPE_CLASS: Record<string, string> = { Race: 'race', Qualifying: 'quali', Practice: 'practice', Warmup: 'practice', 'Test Day': 'practice' }
 
 /** Colores claros: el logo va oscuro para que se lea. */
-function isLight(hex: string) {
-  const n = parseInt(hex.slice(1), 16)
-  const r = (n >> 16) & 255,
-    g = (n >> 8) & 255,
-    b = n & 255
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150
-}
 
+/** Marca del coche: logo y nombre, sin recuadro. */
 export function BrandBadge({ car, carClass }: { car: string; carClass: string }) {
   const b = carBrand(car, carClass)
   if (!b) return null
+  const logo = BRAND_LOGOS[b.brand]
   return (
-    <span className={`brand-badge ${isLight(b.color) ? 'light' : ''}`} style={{ ['--brand' as string]: b.color }}>
-      <i>
-        {BRAND_LOGOS[b.brand] ? (
-          <svg viewBox={BRAND_LOGOS[b.brand].vb ?? '0 0 24 24'} aria-hidden="true">
-            <path d={BRAND_LOGOS[b.brand].d} />
-          </svg>
-        ) : (
-          b.brand.slice(0, 1)
-        )}
-      </i>
+    <span className="brand-mark">
+      {logo && (
+        <svg viewBox={logo.vb ?? '0 0 24 24'} aria-hidden="true">
+          <path d={logo.d} />
+        </svg>
+      )}
       {b.brand}
     </span>
   )
