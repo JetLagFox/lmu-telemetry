@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useCursor } from '../../lib/cursor'
-import { fmtDelta, fmtLap } from '../../lib/format'
+import { fmtDelta } from '../../lib/format'
 import { t } from '../../lib/i18n'
 
 const KEYS = ['Ground Speed', 'Gear', 'Engine RPM', 'Throttle Pos', 'Brake Pos', 'Steering Pos', 'G Force Lat', 'G Force Long', 'Delta', 'Time']
@@ -65,42 +65,42 @@ export default function Hud({ valuesAt, traces, maxRpm = 8000 }: Props) {
           <circle cx={Math.max(-20, Math.min(20, -gLat * 6.6))} cy={Math.max(-20, Math.min(20, gLong * 6.6))} r="3.2" fill="#fff" />
         </svg>
       </div>
-      {traces.length > 1 && (
-        <div className="hf-duel">
-          <span />
-          <span>{t('Vel.')}</span>
-          <span>{t('Marcha')}</span>
-          <span>{t('Acel.')}</span>
-          <span>{t('Freno')}</span>
-          <span>{t('Tiempo')}</span>
-          {traces.slice(0, 2).map((tr, i) => {
-            const sp = g('Ground Speed', i)
-            const ge = g('Gear', i)
-            const th = Math.max(0, Math.min(100, g('Throttle Pos', i) ?? 0))
-            const br = Math.max(0, Math.min(100, g('Brake Pos', i) ?? 0))
-            const dv = i === 1 && sp != null && speed != null ? sp - speed : null
-            return [
-              <i key={`c${i}`} className={i ? 'ref' : ''} style={{ background: tr.color }} />,
-              <span key={`s${i}`} className="mono hd-num">
-                {sp != null && Number.isFinite(sp) ? Math.round(sp) : '–'}
-                {dv != null && Math.abs(dv) >= 1 && <small className={dv > 0 ? 'loss' : 'gain'}>{dv > 0 ? '+' : '−'}{Math.abs(Math.round(dv))}</small>}
-              </span>,
-              <span key={`g${i}`} className={`mono hd-num ${i === 1 && ge != null && ge !== gear ? 'diff' : ''}`}>
-                {ge == null || !Number.isFinite(ge) ? '–' : ge === 0 ? 'N' : ge < 0 ? 'R' : ge}
-              </span>,
-              <span key={`t${i}`} className="hd-bar">
-                <b className="throttle" style={{ width: `${th}%` }} />
-              </span>,
-              <span key={`b${i}`} className="hd-bar">
-                <b className="brake" style={{ width: `${br}%` }} />
-              </span>,
-              <span key={`d${i}`} className="mono hd-time">
-                {i === 0 ? ((g('Time', 0) ?? 0) > 0 ? fmtLap(g('Time', 0)) : '0:00.000') : <span className={(g('Delta', 1) ?? 0) > 0 ? 'loss' : 'gain'}>{fmtDelta(g('Delta', 1))}</span>}
-              </span>,
-            ]
-          })}
-        </div>
-      )}
+      {traces.length > 1 && (() => {
+        // la vuelta de referencia: una fila pequeña alineada con las columnas de arriba
+        const tr = traces[1]
+        const sp = g('Ground Speed', 1)
+        const ge = g('Gear', 1)
+        const th = Math.max(0, Math.min(100, g('Throttle Pos', 1) ?? 0))
+        const br = Math.max(0, Math.min(100, g('Brake Pos', 1) ?? 0))
+        const dv = sp != null && Number.isFinite(sp) && Number.isFinite(speed) ? sp - speed : null
+        const dt = g('Delta', 1)
+        return (
+          <div className="hf-ref" title={tr.label}>
+            <span className="hr-speed mono">
+              <i style={{ borderColor: tr.color }} />
+              {sp != null && Number.isFinite(sp) ? Math.round(sp) : '–'}
+              {dv != null && Math.abs(dv) >= 1 && (
+                <small className={dv > 0 ? 'loss' : 'gain'}>
+                  {dv > 0 ? '+' : '−'}
+                  {Math.abs(Math.round(dv))}
+                </small>
+              )}
+            </span>
+            <span className={`hr-gear mono ${ge != null && ge !== gear ? 'diff' : ''}`}>
+              {ge == null || !Number.isFinite(ge) ? '–' : ge === 0 ? 'N' : ge < 0 ? 'R' : ge}
+            </span>
+            <span className="hf-pedals hr-pedals">
+              <span className="hf-pedal">
+                <span className="brake" style={{ height: `${br}%` }} />
+              </span>
+              <span className="hf-pedal">
+                <span className="throttle" style={{ height: `${th}%` }} />
+              </span>
+            </span>
+            <span className={`hr-delta mono ${(dt ?? 0) > 0 ? 'loss' : 'gain'}`}>{fmtDelta(dt)}</span>
+          </div>
+        )
+      })()}
     </div>
   )
 }
