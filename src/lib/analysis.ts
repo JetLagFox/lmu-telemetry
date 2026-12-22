@@ -129,6 +129,21 @@ export function detectOffTracks(src: AnalysisInput): OffTrack[] {
   return out
 }
 
+/** ¿Hay un tramo sin datos de más de un segundo entre a y b? (huecos entre stints unidos) */
+function hasRecordingGap(src: AnalysisInput, a: number, b: number) {
+  const ch = src.channels['Ground Speed']
+  if (!ch) return false
+  const i0 = Math.max(0, Math.floor((a - src.t0) * ch.freq))
+  const i1 = Math.min(ch.data.length, Math.ceil((b - src.t0) * ch.freq))
+  let run = 0
+  for (let i = i0; i < i1; i++) {
+    if (Number.isNaN(ch.data[i])) {
+      if (++run > ch.freq) return true
+    } else run = 0
+  }
+  return i1 < Math.ceil((b - src.t0) * ch.freq) - ch.freq
+}
+
 export function detectLaps(src: AnalysisInput, offTracks: OffTrack[]): Lap[] {
   const lapEv = src.events['Lap']
   if (!lapEv || lapEv.ts.length === 0) {
@@ -173,7 +188,8 @@ export function detectLaps(src: AnalysisInput, offTracks: OffTrack[]): Lap[] {
         }
       }
     }
-    const complete = hasNext && evStart < finishT
+    // una vuelta que cruza un hueco de la grabación (el rato en el garaje entre dos stints) no es una vuelta real
+    const complete = hasNext && evStart < finishT && !hasRecordingGap(src, evStart, evEnd)
     const start = complete && time < evEnd - evStart ? evEnd - time : evStart
     if (!complete) time = evEnd - evStart
 

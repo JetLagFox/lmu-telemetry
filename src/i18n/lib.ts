@@ -3,6 +3,7 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Uniendo los stints de la sesión": "Joining the session's stints",
     "Mandos": "Driver inputs",
     "Motor": "Engine",
     "Velocidad y fuerzas G": "Speed & G-forces",
@@ -146,6 +147,7 @@ const dict: Dict = {
     "La comunidad no está configurada en este despliegue": "Community features aren't configured in this build",
   },
   'pt-PT': {
+    "Uniendo los stints de la sesión": "A juntar os stints da sessão",
     "Mandos": "Comandos",
     "Motor": "Motor",
     "Velocidad y fuerzas G": "Velocidade e forças G",
@@ -289,6 +291,7 @@ const dict: Dict = {
     "La comunidad no está configurada en este despliegue": "A comunidade não está configurada nesta instalação",
   },
   'pt-BR': {
+    "Uniendo los stints de la sesión": "Juntando os stints da sessão",
     "Mandos": "Comandos",
     "Motor": "Motor",
     "Velocidad y fuerzas G": "Velocidade e forças G",
@@ -432,6 +435,7 @@ const dict: Dict = {
     "La comunidad no está configurada en este despliegue": "A comunidade não está configurada nesta instalação",
   },
   it: {
+    "Uniendo los stints de la sesión": "Unione degli stint della sessione",
     "Mandos": "Comandi",
     "Motor": "Motore",
     "Velocidad y fuerzas G": "Velocità e forze G",

@@ -1,5 +1,5 @@
 // Integración con la app de escritorio (Electron). En la web, `desktop` es undefined y nada de esto se usa.
-import { importFiles, type ImportResult } from './importer'
+import { importFiles, mergeStoredStintsOnce, type ImportResult } from './importer'
 
 export interface DesktopFile {
   name: string
@@ -107,6 +107,8 @@ export function syncNow(opts: { initial?: boolean } = {}): Promise<void> {
 
 async function runOnce() {
   const api = desktop!
+  // una vez: unir los stints que se importaron por separado en versiones anteriores
+  await mergeStoredStintsOnce()
   const index = loadIndex()
   const { telemetry, logs } = await api.listFiles()
   const now = Date.now()

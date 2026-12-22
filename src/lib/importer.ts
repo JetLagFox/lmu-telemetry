@@ -1,7 +1,8 @@
 import { parseTelemetryFile } from './parseTelemetry'
 import { parseLog, logStartFromName } from './parseLog'
 import { bestLapIndex, detectLaps, detectOffTracks, estimateTrackLength } from './analysis'
-import { getSession, listSessions, saveSession, updateSummary } from './db'
+import { deleteSession, getSession, getSessionData, listSessions, saveSession, updateSummary } from './db'
+import { mergeRecordings, sameGameSession, type Recording } from './merge'
 import { t } from './i18n'
 import type { SessionSummary } from './types'
 
@@ -17,27 +18,57 @@ async function hashId(s: string) {
 
 export async function importTelemetry(file: File, onProgress?: (p: number, msg: string) => void): Promise<ImportResult> {
   const parsed = await parseTelemetryFile(file, onProgress)
-  const id = await hashId(`${parsed.meta.driver}|${parsed.meta.track}|${parsed.meta.recordingTime}|${parsed.meta.sessionType}`)
-  const input = { channels: parsed.channels, events: parsed.events, t0: parsed.t0, t1: parsed.t1, sessionType: parsed.meta.sessionType }
+  const ownId = await hashId(`${parsed.meta.driver}|${parsed.meta.track}|${parsed.meta.recordingTime}|${parsed.meta.sessionType}`)
+
+  // Varios stints de la misma sesión llegan en ficheros distintos: se unen en una sola sesión.
+  const all = await listSessions()
+  const matches = all.filter((s) => s.id === ownId || sameGameSession(s, parsed)).sort((a, b) => a.t0 - b.t0)
+  let rec: Recording = { t0: parsed.t0, t1: parsed.t1, channels: parsed.channels, events: parsed.events }
+  let meta = parsed.meta
+  let setup = parsed.setup
+  let log = null as SessionSummary['log']
+  if (matches.length) {
+    onProgress?.(0.95, t('Uniendo los stints de la sesión'))
+    let merged: Recording | null = null
+    for (const m of matches) {
+      const d = await getSessionData(m.id)
+      if (!d) continue
+      const r: Recording = { t0: m.t0, t1: m.t1, channels: d.channels, events: d.events }
+      merged = merged ? mergeRecordings(merged, r) : r
+      log = log ?? m.log
+    }
+    if (merged) rec = mergeRecordings(merged, rec)
+    // los datos de la sesión (hora de grabación, coche…) son los de la primera grabación
+    const first = matches[0]
+    if (first.t0 < parsed.t0) {
+      meta = { ...first.meta, sourceFile: [...new Set([...first.meta.sourceFile.split(' + '), parsed.meta.sourceFile])].join(' + ') }
+      setup = first.setup.length ? first.setup : parsed.setup
+    }
+  }
+  const id = matches.length && matches[0].t0 < parsed.t0 ? matches[0].id : ownId
+  const input = { channels: rec.channels, events: rec.events, t0: rec.t0, t1: rec.t1, sessionType: meta.sessionType }
   const offTracks = detectOffTracks(input)
   const laps = detectLaps(input, offTracks)
   const trackLength = estimateTrackLength(input, laps)
   const existing = await getSession(id)
+  const sizeBytes = Object.values(rec.channels).reduce((a, c) => a + c.data.byteLength, 0)
   const summary: SessionSummary = {
     id,
-    meta: parsed.meta,
-    t0: parsed.t0,
-    t1: parsed.t1,
+    meta,
+    t0: rec.t0,
+    t1: rec.t1,
     trackLength,
     laps,
     bestLapIndex: bestLapIndex(laps),
     offTracks,
-    setup: parsed.setup,
-    log: existing?.log ?? null,
+    setup,
+    log: existing?.log ?? log,
     importedAt: Date.now(),
-    sizeBytes: parsed.sizeBytes,
+    sizeBytes,
   }
-  await saveSession(summary, { id, channels: parsed.channels, events: parsed.events })
+  await saveSession(summary, { id, channels: rec.channels, events: rec.events })
+  // las sesiones sueltas que ahora forman parte de esta se quitan de la lista
+  for (const m of matches) if (m.id !== id) await deleteSession(m.id)
   onProgress?.(1, t('Listo'))
   return { file: file.name, ok: true, message: `${parsed.meta.track} · ${t('{n} vueltas', { n: laps.length })}`, sessionId: id }
 }
@@ -98,4 +129,59 @@ export async function importFiles(files: File[], onProgress: (file: string, p: n
   }
   for (const f of other) results.push({ file: f.name, ok: false, message: t('Formato no reconocido (usa .duckdb de Telemetry o .txt de Log)') })
   return results
+}
+
+/**
+ * Une las sesiones ya importadas que en realidad son stints de la misma sesión de juego
+ * (importadas antes de que la app supiera unirlas). Devuelve cuántas sesiones se han unido.
+ */
+export async function mergeStoredStints(): Promise<number> {
+  const all = (await listSessions()).sort((a, b) => a.t0 - b.t0)
+  const used = new Set<string>()
+  let merged = 0
+  for (const first of all) {
+    if (used.has(first.id)) continue
+    const group = all.filter((s) => !used.has(s.id) && (s.id === first.id || sameGameSession(first, s)))
+    group.forEach((s) => used.add(s.id))
+    if (group.length < 2) continue
+    let rec: Recording | null = null
+    for (const s of group) {
+      const d = await getSessionData(s.id)
+      if (!d) continue
+      const r: Recording = { t0: s.t0, t1: s.t1, channels: d.channels, events: d.events }
+      rec = rec ? mergeRecordings(rec, r) : r
+    }
+    if (!rec) continue
+    const meta = { ...first.meta, sourceFile: [...new Set(group.flatMap((s) => s.meta.sourceFile.split(' + ')))].join(' + ') }
+    const input = { channels: rec.channels, events: rec.events, t0: rec.t0, t1: rec.t1, sessionType: meta.sessionType }
+    const offTracks = detectOffTracks(input)
+    const laps = detectLaps(input, offTracks)
+    const summary: SessionSummary = {
+      ...first,
+      meta,
+      t0: rec.t0,
+      t1: rec.t1,
+      trackLength: estimateTrackLength(input, laps),
+      laps,
+      bestLapIndex: bestLapIndex(laps),
+      offTracks,
+      log: group.find((s) => s.log)?.log ?? null,
+      sizeBytes: Object.values(rec.channels).reduce((a, c) => a + c.data.byteLength, 0),
+    }
+    await saveSession(summary, { id: first.id, channels: rec.channels, events: rec.events })
+    for (const s of group) if (s.id !== first.id) await deleteSession(s.id)
+    merged += group.length - 1
+  }
+  return merged
+}
+
+const STINTS_KEY = 'lmu.stintsMerged.v1'
+let stintsOnce: Promise<number> | null = null
+/** Une una sola vez (por navegador / instalación) los stints importados por separado con versiones anteriores. */
+export function mergeStoredStintsOnce() {
+  if (localStorage.getItem(STINTS_KEY)) return Promise.resolve(0)
+  stintsOnce ??= mergeStoredStints()
+    .catch(() => 0)
+    .finally(() => localStorage.setItem(STINTS_KEY, '1'))
+  return stintsOnce
 }

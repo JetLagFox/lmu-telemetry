@@ -3,6 +3,7 @@ import { BrandBadge, TYPE_CLASS } from '../components/analysis/CompareDialog'
 import { carBrand, entryName } from '../lib/brands'
 import { isDesktop, syncStore } from '../lib/desktop'
 import { deleteSession, listSessions, saveRef, storageEstimate } from '../lib/db'
+import { mergeStoredStintsOnce } from '../lib/importer'
 import { importFiles, type ImportResult } from '../lib/importer'
 import { decodeSharedLap } from '../lib/share'
 import type { SessionSummary } from '../lib/types'
@@ -37,6 +38,7 @@ export default function Home() {
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null)
 
   const refresh = useCallback(async () => {
+    await mergeStoredStintsOnce()
     setSessions(await listSessions())
     setUsage(await storageEstimate())
   }, [])
