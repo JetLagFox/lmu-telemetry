@@ -56,6 +56,7 @@ export default function App() {
   if (desktop && (cfg === null || route.page === 'settings')) {
     return (
       <div className="app" key={lang}>
+        <UpdateNotice />
         <SetupPage
           initial={cfg}
           onDone={() => {
@@ -76,7 +77,7 @@ export default function App() {
         {route.page === 'community' && <CommunityPage />}
       </main>
       {desktop && <SyncOverlay />}
-      {desktop && route.page !== 'session' && <UpdateNotice />}
+      {desktop && <UpdateNotice />}
     </div>
   )
 }

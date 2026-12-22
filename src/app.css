@@ -3589,3 +3589,52 @@ table.lt-table tr.clickable:hover .lt-go {
 .hf-gear.diff > span:first-child {
   color: #ffc531;
 }
+
+/* actualizaciones */
+.update-notice.slim {
+  padding: 12px 18px;
+}
+.update-notice.slim > div {
+  min-width: 220px;
+  gap: 8px;
+}
+.un-bar {
+  display: block;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.un-bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transition: width 0.4s ease;
+}
+.un-dot.busy {
+  animation: so-pulse 1.2s ease-in-out infinite;
+}
+@keyframes so-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+/* en la telemetría, arriba en el centro para no tapar el reproductor */
+.app.immersive .update-notice {
+  top: 70px;
+  bottom: auto;
+  right: 50%;
+  transform: translateX(50%);
+}
+.setup-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+.setup-version .pop-link {
+  width: auto;
+  white-space: nowrap;
+}

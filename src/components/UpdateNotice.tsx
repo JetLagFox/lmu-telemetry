@@ -1,20 +1,28 @@
-import { useEffect, useState } from 'react'
-import { desktop, type UpdateState } from '../lib/desktop'
+import { useState } from 'react'
+import { desktop } from '../lib/desktop'
+import { useUpdate } from '../lib/updates'
 import { t } from '../lib/i18n'
 
-/** Aviso de versión nueva (solo escritorio). La instalada se descarga sola; la portable enlaza a la descarga. */
+/** Aviso de versión nueva (solo escritorio): se ve mientras se descarga y cuando está lista. */
 export default function UpdateNotice() {
-  const [u, setU] = useState<UpdateState>({ state: 'idle' })
-  const [hidden, setHidden] = useState(false)
-  useEffect(() => {
-    desktop?.getUpdate?.().then(setU)
-    return desktop?.onUpdate?.((s) => {
-      setU(s)
-      setHidden(false)
-    })
-  }, [])
+  const u = useUpdate()
+  const [hidden, setHidden] = useState<string | null>(null)
 
-  if (hidden || (u.state !== 'ready' && u.state !== 'available')) return null
+  if (u.state === 'downloading')
+    return (
+      <div className="update-notice slim">
+        <span className="un-dot busy" />
+        <div>
+          <b>{t('Descargando la versión {v}', { v: u.version ?? '' })}</b>
+          <span className="un-bar">
+            <i style={{ width: `${u.percent ?? 0}%` }} />
+          </span>
+        </div>
+        <span className="mono faint">{u.percent ?? 0}%</span>
+      </div>
+    )
+
+  if ((u.state !== 'ready' && u.state !== 'available') || hidden === `${u.state}:${u.version}`) return null
   return (
     <div className="update-notice">
       <span className="un-dot" />
@@ -33,7 +41,7 @@ export default function UpdateNotice() {
           {t('Descargar')}
         </button>
       )}
-      <button className="un-x" onClick={() => setHidden(true)} title={t('Más tarde')}>
+      <button className="un-x" onClick={() => setHidden(`${u.state}:${u.version}`)} title={t('Más tarde')}>
         ×
       </button>
     </div>

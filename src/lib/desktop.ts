@@ -23,14 +23,17 @@ interface DesktopApi {
   onFilesChanged(cb: () => void): () => void
   getUpdate?(): Promise<UpdateState>
   installUpdate?(): Promise<void>
+  checkUpdate?(): Promise<UpdateState>
   onUpdate?(cb: (s: UpdateState) => void): () => void
 }
 
 export interface UpdateState {
-  state: 'idle' | 'downloading' | 'ready' | 'available'
+  state: 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'available' | 'error'
   version?: string
   percent?: number
   url?: string
+  message?: string
+  checkedAt?: number
 }
 
 export const desktop = (window as unknown as { lmuDesktop?: DesktopApi }).lmuDesktop

@@ -3,6 +3,11 @@ import type { Dict } from './types'
 
 const dict: Dict = {
   en: {
+    "Descargando la versión {v}": "Downloading version {v}",
+    "Buscando actualizaciones…": "Checking for updates…",
+    "Tienes la última versión": "You're on the latest version",
+    "No se pudo comprobar: {e}": "Couldn't check: {e}",
+    "Buscar actualizaciones": "Check for updates",
     "1 sesión": "1 session",
     "Buscar circuito, coche…": "Search track, car…",
     "Fecha": "Date",
@@ -165,6 +170,11 @@ const dict: Dict = {
     "Otros": "Other",
   },
   'pt-PT': {
+    "Descargando la versión {v}": "A descarregar a versão {v}",
+    "Buscando actualizaciones…": "A procurar atualizações…",
+    "Tienes la última versión": "Tens a versão mais recente",
+    "No se pudo comprobar: {e}": "Não foi possível verificar: {e}",
+    "Buscar actualizaciones": "Procurar atualizações",
     "1 sesión": "1 sessão",
     "Buscar circuito, coche…": "Procurar circuito, carro…",
     "Fecha": "Data",
@@ -327,6 +337,11 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   'pt-BR': {
+    "Descargando la versión {v}": "Baixando a versão {v}",
+    "Buscando actualizaciones…": "Procurando atualizações…",
+    "Tienes la última versión": "Você tem a versão mais recente",
+    "No se pudo comprobar: {e}": "Não foi possível verificar: {e}",
+    "Buscar actualizaciones": "Procurar atualizações",
     "1 sesión": "1 sessão",
     "Buscar circuito, coche…": "Buscar circuito, carro…",
     "Fecha": "Data",
@@ -489,6 +504,11 @@ const dict: Dict = {
     "Otros": "Outros",
   },
   it: {
+    "Descargando la versión {v}": "Download della versione {v}",
+    "Buscando actualizaciones…": "Ricerca aggiornamenti…",
+    "Tienes la última versión": "Hai l'ultima versione",
+    "No se pudo comprobar: {e}": "Impossibile verificare: {e}",
+    "Buscar actualizaciones": "Cerca aggiornamenti",
     "1 sesión": "1 sessione",
     "Buscar circuito, coche…": "Cerca circuito, auto…",
     "Fecha": "Data",

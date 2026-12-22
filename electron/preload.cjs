@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('lmuDesktop', {
   openExternal: (url) => ipcRenderer.invoke('app:open', url),
   getUpdate: () => ipcRenderer.invoke('update:get'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
   onUpdate: (cb) => {
     const l = (_e, s) => cb(s)
     ipcRenderer.on('update:status', l)

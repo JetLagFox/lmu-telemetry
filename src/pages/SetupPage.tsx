@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { desktop, resetSyncIndex, startAutoSync, syncNow, type DesktopConfig } from '../lib/desktop'
 import { Logo } from '../components/Header'
 import { t } from '../lib/i18n'
+import { checkForUpdate, useUpdate } from '../lib/updates'
 
 /** Primera pantalla de la app de escritorio: dónde guarda el juego la telemetría y los logs. */
 export default function SetupPage({ onDone, initial }: { onDone: () => void; initial?: DesktopConfig | null }) {
@@ -9,9 +10,12 @@ export default function SetupPage({ onDone, initial }: { onDone: () => void; ini
   const [found, setFound] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [version, setVersion] = useState('')
+  const u = useUpdate()
 
   useEffect(() => {
-    desktop?.getConfig().then(({ config, defaults }) => {
+    desktop?.getConfig().then(({ config, defaults, version }) => {
+      setVersion(version)
       setFound(defaults.found)
       if (!config && !initial) setCfg({ telemetryDir: defaults.telemetryDir, logDir: defaults.logDir })
     })
@@ -81,6 +85,30 @@ export default function SetupPage({ onDone, initial }: { onDone: () => void; ini
             {initial ? t('Guardar') : t('Empezar')}
           </button>
         </div>
+        {initial && version && (
+          <div className="setup-version">
+            <span>
+              LMU Telemetry <b className="mono">{version}</b>
+              <span className="faint">
+                {' · '}
+                {u.state === 'checking'
+                  ? t('Buscando actualizaciones…')
+                  : u.state === 'none'
+                    ? t('Tienes la última versión')
+                    : u.state === 'downloading'
+                      ? t('Descargando la versión {v}', { v: u.version ?? '' })
+                      : u.state === 'ready' || u.state === 'available'
+                        ? t('Nueva versión {v}', { v: u.version ?? '' })
+                        : u.state === 'error'
+                          ? t('No se pudo comprobar: {e}', { e: u.message ?? '' })
+                          : ''}
+              </span>
+            </span>
+            <button className="pop-link" disabled={u.state === 'checking' || u.state === 'downloading'} onClick={() => checkForUpdate()}>
+              {t('Buscar actualizaciones')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
